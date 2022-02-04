@@ -84,6 +84,12 @@ func (p *Parser) ParseProgram() *ast.Program {
 }
 
 func (p *Parser) parseStatement() ast.Stmt {
+	for p.cur.Type == token.Semicolon {
+		p.advance()
+	}
+	if p.cur.Type == token.EOF {
+		return nil
+	}
 	switch p.cur.Type {
 	case token.Let:
 		return p.parseLetStmt()
@@ -615,8 +621,13 @@ func (p *Parser) parseTypeExpr() *ast.TypeExpr {
 		return &ast.TypeExpr{Name: "Array", Params: []*ast.TypeExpr{inner}, Tok: span}
 	}
 
-	if p.cur.Type == token.Fn {
+	if p.cur.Type == token.Fn && p.peek.Type == token.LParen {
 		return p.parseFnType()
+	}
+	if p.cur.Type == token.Fn {
+		te := &ast.TypeExpr{Name: "fn", Tok: p.cur.Span}
+		p.advance()
+		return te
 	}
 
 	if p.cur.Type != token.Ident {
