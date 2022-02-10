@@ -71,10 +71,27 @@ Drift/
 └── integration/        # Integration tests
 ```
 
+## Built-in Functions
+
+| Category | Functions |
+|----------|-----------|
+| **Core** | `print`, `println`, `len`, `str`, `int`, `float`, `type` |
+| **Collections** | `push`, `pop`, `keys`, `values`, `contains`, `sum`, `sort`, `reverse` |
+| **Higher-order** | `map`, `filter`, `reduce` |
+| **Strings** | `join`, `split`, `trim`, `upper`, `lower`, `replace`, `starts_with`, `ends_with`, `chars` |
+| **Math** | `abs`, `max`, `min`, `pow`, `sqrt`, `floor`, `ceil`, `round`, `clamp` |
+
 ## Testing
 
 ```bash
+# Run all tests
 go test ./...
+
+# Run with verbose output
+go test ./... -v
+
+# Run benchmarks
+go test ./integration/ -bench=.
 ```
 
 ## License
