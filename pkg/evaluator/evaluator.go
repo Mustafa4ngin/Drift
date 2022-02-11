@@ -3,6 +3,7 @@ package evaluator
 import (
 	"fmt"
 	"math"
+	"unicode/utf8"
 
 	"github.com/Mustafa4ngin/Drift/pkg/ast"
 	"github.com/Mustafa4ngin/Drift/pkg/environ"
@@ -584,14 +585,20 @@ func evalIndexExpr(idx *ast.IndexExpr, env *environ.Env) object.Object {
 		if !ok {
 			return runtimeErr("string index must be integer")
 		}
-		runes := []rune(o.Value)
+		runeCount := utf8.RuneCountInString(o.Value)
 		if i < 0 {
-			i = int64(len(runes)) + i
+			i += int64(runeCount)
 		}
-		if i < 0 || int(i) >= len(runes) {
+		if i < 0 || int(i) >= runeCount {
 			return object.NIL
 		}
-		return &object.String{Value: string(runes[i])}
+		pos := 0
+		for j := int64(0); j < i; j++ {
+			_, size := utf8.DecodeRuneInString(o.Value[pos:])
+			pos += size
+		}
+		r, _ := utf8.DecodeRuneInString(o.Value[pos:])
+		return &object.String{Value: string(r)}
 	default:
 		return runtimeErr("index operator not supported for %s", obj.Type())
 	}
@@ -620,7 +627,7 @@ func evalDotExpr(d *ast.DotExpr, env *environ.Env) object.Object {
 	case *object.String:
 		switch d.Field.Name {
 		case "length":
-			return &object.Int{Value: int64(len([]rune(o.Value)))}
+			return &object.Int{Value: int64(utf8.RuneCountInString(o.Value))}
 		default:
 			return runtimeErr("string has no field %q", d.Field.Name)
 		}

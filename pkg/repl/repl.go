@@ -35,6 +35,7 @@ func (r *REPL) Start(reader io.Reader) {
 
 	var buffer strings.Builder
 	inBlock := false
+	var openBraces, openParens, openBrackets int
 
 	for {
 		if inBlock {
@@ -59,9 +60,9 @@ func (r *REPL) Start(reader io.Reader) {
 		buffer.WriteString(line)
 		buffer.WriteString("\n")
 
-		openBraces := strings.Count(buffer.String(), "{") - strings.Count(buffer.String(), "}")
-		openParens := strings.Count(buffer.String(), "(") - strings.Count(buffer.String(), ")")
-		openBrackets := strings.Count(buffer.String(), "[") - strings.Count(buffer.String(), "]")
+		openBraces += strings.Count(line, "{") - strings.Count(line, "}")
+		openParens += strings.Count(line, "(") - strings.Count(line, ")")
+		openBrackets += strings.Count(line, "[") - strings.Count(line, "]")
 
 		if openBraces > 0 || openParens > 0 || openBrackets > 0 {
 			inBlock = true
@@ -69,6 +70,7 @@ func (r *REPL) Start(reader io.Reader) {
 		}
 
 		inBlock = false
+		openBraces, openParens, openBrackets = 0, 0, 0
 		input := buffer.String()
 		buffer.Reset()
 

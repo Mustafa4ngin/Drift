@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/Mustafa4ngin/Drift/pkg/ast"
 	"github.com/Mustafa4ngin/Drift/pkg/environ"
@@ -79,7 +80,7 @@ func builtinLen(args ...object.Object) object.Object {
 	}
 	switch o := args[0].(type) {
 	case *object.String:
-		return &object.Int{Value: int64(len([]rune(o.Value)))}
+		return &object.Int{Value: int64(utf8.RuneCountInString(o.Value))}
 	case *object.Array:
 		return &object.Int{Value: int64(len(o.Elements))}
 	case *object.Map:

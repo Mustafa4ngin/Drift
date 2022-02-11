@@ -16,9 +16,10 @@ type Binding struct {
 }
 
 type Env struct {
-	store  map[string]*Binding
-	parent *Env
-	depth  int
+	store     map[string]*Binding
+	parent    *Env
+	depth     int
+	totalSize int
 }
 
 func New() *Env {
@@ -30,9 +31,10 @@ func New() *Env {
 
 func NewEnclosed(parent *Env) *Env {
 	return &Env{
-		store:  make(map[string]*Binding),
-		parent: parent,
-		depth:  parent.depth + 1,
+		store:     make(map[string]*Binding),
+		parent:    parent,
+		depth:     parent.depth + 1,
+		totalSize: parent.totalSize,
 	}
 }
 
@@ -59,6 +61,9 @@ func (e *Env) GetBinding(name string) (*Binding, bool) {
 }
 
 func (e *Env) Set(name string, val Value, mutable bool) {
+	if _, exists := e.store[name]; !exists {
+		e.totalSize++
+	}
 	e.store[name] = &Binding{Value: val, Mutable: mutable}
 }
 
@@ -151,11 +156,7 @@ func (e *Env) Dump() string {
 }
 
 func (e *Env) Size() int {
-	count := len(e.store)
-	if e.parent != nil {
-		count += e.parent.Size()
-	}
-	return count
+	return e.totalSize
 }
 
 func (e *Env) LocalSize() int {
@@ -165,6 +166,7 @@ func (e *Env) LocalSize() int {
 func (e *Env) Delete(name string) bool {
 	if _, ok := e.store[name]; ok {
 		delete(e.store, name)
+		e.totalSize--
 		return true
 	}
 	return false

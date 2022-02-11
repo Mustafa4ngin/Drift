@@ -312,9 +312,11 @@ func (c *Checker) checkBlockExpr(block *ast.Block) *typesys.Type {
 	c.pushScope()
 	var lastType *typesys.Type = typesys.TVoid
 	for _, stmt := range block.Stmts {
-		c.checkStmt(stmt)
 		if es, ok := stmt.(*ast.ExprStmt); ok {
 			lastType = c.checkExpr(es.Expr)
+		} else {
+			c.checkStmt(stmt)
+			lastType = typesys.TVoid
 		}
 	}
 	c.popScope()

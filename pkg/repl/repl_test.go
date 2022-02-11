@@ -165,6 +165,24 @@ func TestREPLParseError(t *testing.T) {
 	}
 }
 
+func TestREPLMultilineDeepNesting(t *testing.T) {
+	input := "if true {\n  if true {\n    42\n  }\n}\n:quit\n"
+	var output bytes.Buffer
+	r := New(&output)
+	r.Start(strings.NewReader(input))
+	if !strings.Contains(output.String(), "42") {
+		t.Errorf("expected '42' in deep nesting output, got: %s", output.String())
+	}
+}
+
+func TestEvalStringUnicode(t *testing.T) {
+	result, err := EvalString(`len("héllo")`)
+	if err != "" {
+		t.Fatalf("error: %s", err)
+	}
+	assertInt(t, result, 5)
+}
+
 func assertInt(t *testing.T, obj object.Object, expected int64) {
 	t.Helper()
 	i, ok := obj.(*object.Int)

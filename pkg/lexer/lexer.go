@@ -403,7 +403,7 @@ func (l *Lexer) readIdentifier() token.Token {
 
 func Tokenize(input string) ([]token.Token, *errors.ErrorList) {
 	l := New(input)
-	var tokens []token.Token
+	tokens := make([]token.Token, 0, len(input)/4+1)
 	for {
 		tok := l.NextToken()
 		tokens = append(tokens, tok)
