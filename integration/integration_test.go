@@ -17,6 +17,7 @@ func run(input string) object.Object {
 	}
 	env := environ.New()
 	stdlib.Register(env)
+	stdlib.RegisterEval(evaluator.Eval)
 	return evaluator.Eval(prog, env)
 }
 
@@ -358,6 +359,40 @@ for i in 1..11 {
 }
 total
 `, 385)
+}
+
+func TestMapFnCallback(t *testing.T) {
+	assertIntResult(t, `
+let arr = [1, 2, 3, 4, 5]
+let doubled = map(arr, fn(x) { x * 2 })
+sum(doubled)
+`, 30)
+}
+
+func TestFilterFnCallback(t *testing.T) {
+	assertIntResult(t, `
+let arr = [1, 2, 3, 4, 5, 6]
+let evens = filter(arr, fn(x) { x % 2 == 0 })
+sum(evens)
+`, 12)
+}
+
+func TestReduceFnCallback(t *testing.T) {
+	assertIntResult(t, `
+let arr = [1, 2, 3, 4, 5]
+reduce(arr, 0, fn(acc, x) { acc + x })
+`, 15)
+}
+
+func TestDotAccessInLoop(t *testing.T) {
+	assertIntResult(t, `
+let m = {"val": 10}
+let mut total = 0
+for i in 0..100 {
+    total += m.val
+}
+total
+`, 1000)
 }
 
 func TestStringIteration(t *testing.T) {

@@ -40,6 +40,7 @@ func main() {
 
 	env := environ.New()
 	stdlib.Register(env)
+	stdlib.RegisterEval(evaluator.Eval)
 	result := evaluator.Eval(prog, env)
 	if result != nil && result.Type() == "error" {
 		fmt.Fprintln(os.Stderr, result.Inspect())

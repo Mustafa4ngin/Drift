@@ -5,9 +5,18 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Mustafa4ngin/Drift/pkg/ast"
 	"github.com/Mustafa4ngin/Drift/pkg/environ"
 	"github.com/Mustafa4ngin/Drift/pkg/object"
 )
+
+type EvalFunc func(node ast.Node, env *environ.Env) object.Object
+
+var evalCallback EvalFunc
+
+func RegisterEval(fn EvalFunc) {
+	evalCallback = fn
+}
 
 func Register(env *environ.Env) {
 	env.Set("print", &object.Builtin{Name: "print", Fn: builtinPrint}, false)
@@ -387,20 +396,14 @@ func compareObjects(a, b object.Object) int {
 }
 
 func evalBlock(fn *object.Fn, scope *environ.Env) object.Object {
-	var result object.Object = object.NIL
-	for _, stmt := range fn.Body.Stmts {
-		result = evalStmtMinimal(stmt, scope, fn)
-		if result != nil && result.Type() == "return" {
-			return result.(*object.ReturnValue).Value
-		}
+	if evalCallback == nil {
+		return object.NIL
+	}
+	result := evalCallback(fn.Body, scope)
+	if rv, ok := result.(*object.ReturnValue); ok {
+		return rv.Value
 	}
 	return result
-}
-
-func evalStmtMinimal(stmt interface{}, scope *environ.Env, fn *object.Fn) object.Object {
-	// Minimal evaluator for stdlib callbacks — delegates to main evaluator through fn env
-	// This is a simplified version; the real evaluator handles all cases
-	return object.NIL
 }
 
 type errObject struct {

@@ -25,6 +25,7 @@ type REPL struct {
 func New(w io.Writer) *REPL {
 	env := environ.New()
 	stdlib.Register(env)
+	stdlib.RegisterEval(evaluator.Eval)
 	return &REPL{env: env, writer: w}
 }
 
@@ -115,6 +116,7 @@ func (r *REPL) handleCommand(line string) bool {
 	case ":reset":
 		r.env = environ.New()
 		stdlib.Register(r.env)
+		stdlib.RegisterEval(evaluator.Eval)
 		fmt.Fprintln(r.writer, "Environment reset.")
 	case ":clear":
 		fmt.Fprintf(r.writer, "\033[2J\033[H")
@@ -158,6 +160,7 @@ func (r *REPL) printEnv() {
 func EvalString(input string) (object.Object, string) {
 	env := environ.New()
 	stdlib.Register(env)
+	stdlib.RegisterEval(evaluator.Eval)
 
 	prog, parseErrs := parser.Parse(input)
 	if parseErrs.HasErrors() {

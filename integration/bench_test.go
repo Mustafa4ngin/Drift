@@ -43,6 +43,7 @@ func BenchmarkFibonacci15(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		env := environ.New()
 		stdlib.Register(env)
+		stdlib.RegisterEval(evaluator.Eval)
 		evaluator.Eval(prog, env)
 	}
 }
@@ -64,6 +65,7 @@ func BenchmarkArrayOperations(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		env := environ.New()
 		stdlib.Register(env)
+		stdlib.RegisterEval(evaluator.Eval)
 		evaluator.Eval(prog, env)
 	}
 }

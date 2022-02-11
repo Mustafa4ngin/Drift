@@ -605,8 +605,7 @@ func evalDotExpr(d *ast.DotExpr, env *environ.Env) object.Object {
 
 	switch o := obj.(type) {
 	case *object.Map:
-		key := &object.String{Value: d.Field.Name}
-		val, ok := o.GetPair(key)
+		val, ok := o.GetByString(d.Field.Name)
 		if !ok {
 			return object.NIL
 		}
