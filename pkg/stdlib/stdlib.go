@@ -2,6 +2,7 @@ package stdlib
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/Mustafa4ngin/Drift/pkg/environ"
@@ -320,14 +321,9 @@ func builtinSort(args ...object.Object) object.Object {
 		return errObj("sort: argument must be array")
 	}
 	result := arr.Copy()
-	n := len(result.Elements)
-	for i := 0; i < n; i++ {
-		for j := i + 1; j < n; j++ {
-			if compareObjects(result.Elements[j], result.Elements[i]) < 0 {
-				result.Elements[i], result.Elements[j] = result.Elements[j], result.Elements[i]
-			}
-		}
-	}
+	sort.Slice(result.Elements, func(i, j int) bool {
+		return compareObjects(result.Elements[i], result.Elements[j]) < 0
+	})
 	return result
 }
 

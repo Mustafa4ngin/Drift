@@ -1,8 +1,10 @@
 package object
 
 import (
+	"encoding/binary"
 	"fmt"
 	"hash/fnv"
+	"math"
 	"strings"
 
 	"github.com/Mustafa4ngin/Drift/pkg/ast"
@@ -48,9 +50,7 @@ type Float struct{ Value float64 }
 func (o *Float) Type() string    { return TypeFloat }
 func (o *Float) Inspect() string { return fmt.Sprintf("%g", o.Value) }
 func (o *Float) HashKey() uint64 {
-	h := fnv.New64a()
-	fmt.Fprintf(h, "%g", o.Value)
-	return h.Sum64()
+	return math.Float64bits(o.Value)
 }
 func (o *Float) Equals(other Object) bool {
 	if of, ok := other.(*Float); ok {
@@ -129,13 +129,10 @@ func (o *Array) Inspect() string {
 }
 func (o *Array) HashKey() uint64 {
 	h := fnv.New64a()
+	var b [8]byte
 	for _, e := range o.Elements {
-		b := make([]byte, 8)
-		v := e.HashKey()
-		for i := 0; i < 8; i++ {
-			b[i] = byte(v >> (i * 8))
-		}
-		h.Write(b)
+		binary.LittleEndian.PutUint64(b[:], e.HashKey())
+		h.Write(b[:])
 	}
 	return h.Sum64()
 }
@@ -193,16 +190,12 @@ func (o *Map) Inspect() string {
 }
 func (o *Map) HashKey() uint64 {
 	h := fnv.New64a()
+	var b [16]byte
 	for _, k := range o.Order {
 		p := o.Pairs[k]
-		b := make([]byte, 16)
-		kh := p.Key.HashKey()
-		vh := p.Value.HashKey()
-		for i := 0; i < 8; i++ {
-			b[i] = byte(kh >> (i * 8))
-			b[i+8] = byte(vh >> (i * 8))
-		}
-		h.Write(b)
+		binary.LittleEndian.PutUint64(b[:8], p.Key.HashKey())
+		binary.LittleEndian.PutUint64(b[8:], p.Value.HashKey())
+		h.Write(b[:])
 	}
 	return h.Sum64()
 }
@@ -233,15 +226,26 @@ func (o *Map) GetPair(key Object) (Object, bool) {
 	}
 	return p.Value, true
 }
+
+func (o *Map) GetByString(name string) (Object, bool) {
+	h := fnv.New64a()
+	h.Write([]byte(name))
+	p, ok := o.Pairs[h.Sum64()]
+	if !ok {
+		return nil, false
+	}
+	return p.Value, true
+}
 func (o *Map) DeletePair(key Object) bool {
 	k := key.HashKey()
 	if _, ok := o.Pairs[k]; !ok {
 		return false
 	}
 	delete(o.Pairs, k)
-	for i, ok := range o.Order {
-		if ok == k {
-			o.Order = append(o.Order[:i], o.Order[i+1:]...)
+	for i, h := range o.Order {
+		if h == k {
+			copy(o.Order[i:], o.Order[i+1:])
+			o.Order = o.Order[:len(o.Order)-1]
 			break
 		}
 	}

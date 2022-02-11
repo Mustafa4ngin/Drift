@@ -323,6 +323,61 @@ func TestFnInspect(t *testing.T) {
 	}
 }
 
+func TestFloatHashKeyConsistency(t *testing.T) {
+	a := &Float{Value: 3.14}
+	b := &Float{Value: 3.14}
+	if a.HashKey() != b.HashKey() {
+		t.Error("identical floats should have same hash")
+	}
+	c := &Float{Value: 0.0}
+	d := &Float{Value: 1.0}
+	if c.HashKey() == d.HashKey() {
+		t.Error("different floats should have different hashes")
+	}
+}
+
+func TestGetByString(t *testing.T) {
+	m := NewMap()
+	m.SetPair(&String{Value: "name"}, &String{Value: "drift"})
+	v, ok := m.GetByString("name")
+	if !ok {
+		t.Fatal("expected to find key 'name' via GetByString")
+	}
+	if v.(*String).Value != "drift" {
+		t.Errorf("expected 'drift', got %q", v.Inspect())
+	}
+	_, ok = m.GetByString("missing")
+	if ok {
+		t.Error("expected not found for missing key")
+	}
+}
+
+func TestMapDeleteMultiple(t *testing.T) {
+	m := NewMap()
+	for i := 0; i < 100; i++ {
+		m.SetPair(&Int{Value: int64(i)}, &Int{Value: int64(i * 10)})
+	}
+	for i := 0; i < 50; i++ {
+		m.DeletePair(&Int{Value: int64(i)})
+	}
+	if m.Len() != 50 {
+		t.Errorf("expected 50 remaining, got %d", m.Len())
+	}
+	v, ok := m.GetPair(&Int{Value: 75})
+	if !ok || v.(*Int).Value != 750 {
+		t.Error("remaining keys should be accessible")
+	}
+}
+
+func TestArrayHashKeyNoAlloc(t *testing.T) {
+	arr := &Array{Elements: []Object{&Int{1}, &Int{2}, &Int{3}}}
+	h1 := arr.HashKey()
+	h2 := arr.HashKey()
+	if h1 != h2 {
+		t.Error("hash should be deterministic")
+	}
+}
+
 func TestMapDeleteNonexistent(t *testing.T) {
 	m := NewMap()
 	ok := m.DeletePair(&String{Value: "nope"})
