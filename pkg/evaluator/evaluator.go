@@ -148,35 +148,43 @@ func evalForStmt(s *ast.ForStmt, env *environ.Env) object.Object {
 		return iter
 	}
 
-	var items []object.Object
-	switch it := iter.(type) {
-	case *object.Array:
-		items = it.Elements
-	case *object.Range:
-		for i := it.Start; i < it.End; i++ {
-			items = append(items, &object.Int{Value: i})
-		}
-	case *object.String:
-		for _, ch := range it.Value {
-			items = append(items, &object.String{Value: string(ch)})
-		}
-	default:
-		return runtimeErr("cannot iterate over %s", iter.Type())
-	}
-
-	for _, item := range items {
+	runBody := func(item object.Object) (object.Object, bool) {
 		scope := environ.NewEnclosed(env)
 		scope.Set(s.Var.Name, item, false)
 		result := evalBlockInScope(s.Body, scope)
 		if _, ok := result.(*object.BreakSignal); ok {
-			break
+			return object.NIL, true
 		}
 		if _, ok := result.(*object.ContinueSignal); ok {
-			continue
+			return nil, false
 		}
 		if isReturnOrErr(result) {
-			return result
+			return result, true
 		}
+		return nil, false
+	}
+
+	switch it := iter.(type) {
+	case *object.Array:
+		for _, item := range it.Elements {
+			if ret, stop := runBody(item); stop {
+				return ret
+			}
+		}
+	case *object.Range:
+		for i := it.Start; i < it.End; i++ {
+			if ret, stop := runBody(&object.Int{Value: i}); stop {
+				return ret
+			}
+		}
+	case *object.String:
+		for _, ch := range it.Value {
+			if ret, stop := runBody(&object.String{Value: string(ch)}); stop {
+				return ret
+			}
+		}
+	default:
+		return runtimeErr("cannot iterate over %s", iter.Type())
 	}
 	return object.NIL
 }

@@ -437,6 +437,52 @@ func TestEvalMapMissing(t *testing.T) {
 	}
 }
 
+func TestEvalLargeRangeIteration(t *testing.T) {
+	input := `
+let mut sum = 0
+for i in 0..10000 {
+    sum += i
+}
+sum
+`
+	testIntResult(t, input, 49995000)
+}
+
+func TestEvalRangeWithBreak(t *testing.T) {
+	input := `
+let mut count = 0
+for i in 0..1000000 {
+    count += 1
+    if count == 5 { break }
+}
+count
+`
+	testIntResult(t, input, 5)
+}
+
+func TestEvalStringIterationLarge(t *testing.T) {
+	input := `
+let mut count = 0
+for ch in "abcdefghijklmnopqrstuvwxyz" {
+    count += 1
+}
+count
+`
+	testIntResult(t, input, 26)
+}
+
+func TestEvalForContinueInRange(t *testing.T) {
+	input := `
+let mut sum = 0
+for i in 0..10 {
+    if i % 2 == 0 { continue }
+    sum += i
+}
+sum
+`
+	testIntResult(t, input, 25)
+}
+
 func TestEvalComplexProgram(t *testing.T) {
 	input := `
 fn sum_to(n: int) -> int {
