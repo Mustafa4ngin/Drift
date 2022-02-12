@@ -52,6 +52,10 @@ func Register(env *environ.Env) {
 
 var PrintOutput strings.Builder
 
+func ResetPrintOutput() {
+	PrintOutput.Reset()
+}
+
 func builtinPrint(args ...object.Object) object.Object {
 	parts := make([]string, len(args))
 	for i, a := range args {

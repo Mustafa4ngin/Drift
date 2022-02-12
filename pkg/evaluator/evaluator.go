@@ -703,15 +703,19 @@ func runtimeErr(format string, args ...interface{}) *runtimeError {
 }
 
 func isErr(obj object.Object) bool {
-	return obj != nil && obj.Type() == "error"
+	if obj == nil {
+		return false
+	}
+	_, ok := obj.(*runtimeError)
+	return ok
 }
 
 func isSignal(obj object.Object) bool {
 	if obj == nil {
 		return false
 	}
-	switch obj.Type() {
-	case "error", "return", "break", "continue":
+	switch obj.(type) {
+	case *runtimeError, *object.ReturnValue, *object.BreakSignal, *object.ContinueSignal:
 		return true
 	}
 	return false
@@ -721,6 +725,9 @@ func isReturnOrErr(obj object.Object) bool {
 	if obj == nil {
 		return false
 	}
-	t := obj.Type()
-	return t == "error" || t == "return"
+	switch obj.(type) {
+	case *runtimeError, *object.ReturnValue:
+		return true
+	}
+	return false
 }
