@@ -59,6 +59,7 @@ func Register(env *environ.Env) {
 	env.Set("lines", &object.Builtin{Name: "lines", Fn: builtinLines}, false)
 	registerArrays(env)
 	registerMath(env)
+	registerMaps(env)
 }
 
 var PrintOutput strings.Builder
