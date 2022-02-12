@@ -326,6 +326,69 @@ func TestSortStrings(t *testing.T) {
 	assertStrVal(t, sorted.Elements[2], "c")
 }
 
+func TestSubstring(t *testing.T) {
+	env := setupEnv()
+	assertStrVal(t, call(env, "substring", &object.String{Value: "hello world"}, &object.Int{Value: 0}, &object.Int{Value: 5}), "hello")
+	assertStrVal(t, call(env, "substring", &object.String{Value: "hello"}, &object.Int{Value: 2}), "llo")
+}
+
+func TestIndexOf(t *testing.T) {
+	env := setupEnv()
+	assertIntVal(t, call(env, "index_of", &object.String{Value: "hello world"}, &object.String{Value: "world"}), 6)
+	assertIntVal(t, call(env, "index_of", &object.String{Value: "hello"}, &object.String{Value: "xyz"}), -1)
+}
+
+func TestLastIndexOf(t *testing.T) {
+	env := setupEnv()
+	assertIntVal(t, call(env, "last_index_of", &object.String{Value: "abcabc"}, &object.String{Value: "abc"}), 3)
+	assertIntVal(t, call(env, "last_index_of", &object.String{Value: "hello"}, &object.String{Value: "xyz"}), -1)
+}
+
+func TestRepeat(t *testing.T) {
+	env := setupEnv()
+	assertStrVal(t, call(env, "repeat", &object.String{Value: "ab"}, &object.Int{Value: 3}), "ababab")
+	assertStrVal(t, call(env, "repeat", &object.String{Value: "x"}, &object.Int{Value: 0}), "")
+}
+
+func TestCountOf(t *testing.T) {
+	env := setupEnv()
+	assertIntVal(t, call(env, "count_of", &object.String{Value: "banana"}, &object.String{Value: "an"}), 2)
+}
+
+func TestCharAt(t *testing.T) {
+	env := setupEnv()
+	assertStrVal(t, call(env, "char_at", &object.String{Value: "hello"}, &object.Int{Value: 1}), "e")
+	assertStrVal(t, call(env, "char_at", &object.String{Value: "hello"}, &object.Int{Value: -1}), "o")
+}
+
+func TestPadLeft(t *testing.T) {
+	env := setupEnv()
+	assertStrVal(t, call(env, "pad_left", &object.String{Value: "42"}, &object.Int{Value: 5}), "   42")
+	assertStrVal(t, call(env, "pad_left", &object.String{Value: "42"}, &object.Int{Value: 5}, &object.String{Value: "0"}), "00042")
+}
+
+func TestPadRight(t *testing.T) {
+	env := setupEnv()
+	assertStrVal(t, call(env, "pad_right", &object.String{Value: "hi"}, &object.Int{Value: 5}), "hi   ")
+}
+
+func TestIsEmpty(t *testing.T) {
+	env := setupEnv()
+	assertBoolVal(t, call(env, "is_empty", &object.String{Value: ""}), true)
+	assertBoolVal(t, call(env, "is_empty", &object.String{Value: "x"}), false)
+	assertBoolVal(t, call(env, "is_empty", &object.Array{}), true)
+}
+
+func TestLines(t *testing.T) {
+	env := setupEnv()
+	result := call(env, "lines", &object.String{Value: "a\nb\nc"}).(*object.Array)
+	if len(result.Elements) != 3 {
+		t.Errorf("expected 3 lines, got %d", len(result.Elements))
+	}
+	assertStrVal(t, result.Elements[0], "a")
+	assertStrVal(t, result.Elements[2], "c")
+}
+
 func TestLenEmpty(t *testing.T) {
 	env := setupEnv()
 	assertIntVal(t, call(env, "len", &object.String{Value: ""}), 0)

@@ -47,6 +47,16 @@ func Register(env *environ.Env) {
 	env.Set("starts_with", &object.Builtin{Name: "starts_with", Fn: builtinStartsWith}, false)
 	env.Set("ends_with", &object.Builtin{Name: "ends_with", Fn: builtinEndsWith}, false)
 	env.Set("chars", &object.Builtin{Name: "chars", Fn: builtinChars}, false)
+	env.Set("substring", &object.Builtin{Name: "substring", Fn: builtinSubstring}, false)
+	env.Set("index_of", &object.Builtin{Name: "index_of", Fn: builtinIndexOf}, false)
+	env.Set("last_index_of", &object.Builtin{Name: "last_index_of", Fn: builtinLastIndexOf}, false)
+	env.Set("repeat", &object.Builtin{Name: "repeat", Fn: builtinRepeat}, false)
+	env.Set("count_of", &object.Builtin{Name: "count_of", Fn: builtinCountOf}, false)
+	env.Set("char_at", &object.Builtin{Name: "char_at", Fn: builtinCharAt}, false)
+	env.Set("pad_left", &object.Builtin{Name: "pad_left", Fn: builtinPadLeft}, false)
+	env.Set("pad_right", &object.Builtin{Name: "pad_right", Fn: builtinPadRight}, false)
+	env.Set("is_empty", &object.Builtin{Name: "is_empty", Fn: builtinIsEmpty}, false)
+	env.Set("lines", &object.Builtin{Name: "lines", Fn: builtinLines}, false)
 	registerMath(env)
 }
 
