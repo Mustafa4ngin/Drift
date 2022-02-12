@@ -57,6 +57,7 @@ func Register(env *environ.Env) {
 	env.Set("pad_right", &object.Builtin{Name: "pad_right", Fn: builtinPadRight}, false)
 	env.Set("is_empty", &object.Builtin{Name: "is_empty", Fn: builtinIsEmpty}, false)
 	env.Set("lines", &object.Builtin{Name: "lines", Fn: builtinLines}, false)
+	registerArrays(env)
 	registerMath(env)
 }
 
