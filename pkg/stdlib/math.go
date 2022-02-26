@@ -2,6 +2,7 @@ package stdlib
 
 import (
 	"math"
+	"math/rand"
 
 	"github.com/Mustafa4ngin/Drift/pkg/environ"
 	"github.com/Mustafa4ngin/Drift/pkg/object"
@@ -17,6 +18,23 @@ func registerMath(env *environ.Env) {
 	env.Set("ceil", &object.Builtin{Name: "ceil", Fn: builtinCeil}, false)
 	env.Set("round", &object.Builtin{Name: "round", Fn: builtinRound}, false)
 	env.Set("clamp", &object.Builtin{Name: "clamp", Fn: builtinClamp}, false)
+	// Math constants
+	env.Set("PI", &object.Float{Value: math.Pi}, false)
+	env.Set("E", &object.Float{Value: math.E}, false)
+	env.Set("INF", &object.Float{Value: math.Inf(1)}, false)
+	// Trigonometric functions
+	env.Set("sin", &object.Builtin{Name: "sin", Fn: builtinSin}, false)
+	env.Set("cos", &object.Builtin{Name: "cos", Fn: builtinCos}, false)
+	env.Set("tan", &object.Builtin{Name: "tan", Fn: builtinTan}, false)
+	env.Set("asin", &object.Builtin{Name: "asin", Fn: builtinAsin}, false)
+	env.Set("acos", &object.Builtin{Name: "acos", Fn: builtinAcos}, false)
+	env.Set("atan", &object.Builtin{Name: "atan", Fn: builtinAtan}, false)
+	// Logarithmic / exponential
+	env.Set("log", &object.Builtin{Name: "log", Fn: builtinLog}, false)
+	env.Set("log2", &object.Builtin{Name: "log2", Fn: builtinLog2}, false)
+	env.Set("log10", &object.Builtin{Name: "log10", Fn: builtinLog10}, false)
+	env.Set("exp", &object.Builtin{Name: "exp", Fn: builtinExp}, false)
+	env.Set("random", &object.Builtin{Name: "random", Fn: builtinRandom}, false)
 }
 
 func builtinAbs(args ...object.Object) object.Object {
@@ -149,4 +167,44 @@ func builtinClamp(args ...object.Object) object.Object {
 		return args[2]
 	}
 	return args[0]
+}
+
+func mathOneArg(name string, f func(float64) float64, args []object.Object) object.Object {
+	if len(args) != 1 {
+		return errObj("%s: expected 1 argument, got %d", name, len(args))
+	}
+	v, ok := object.ToFloat(args[0])
+	if !ok {
+		return errObj("%s: argument must be numeric", name)
+	}
+	return &object.Float{Value: f(v)}
+}
+
+func builtinSin(args ...object.Object) object.Object   { return mathOneArg("sin", math.Sin, args) }
+func builtinCos(args ...object.Object) object.Object   { return mathOneArg("cos", math.Cos, args) }
+func builtinTan(args ...object.Object) object.Object   { return mathOneArg("tan", math.Tan, args) }
+func builtinAsin(args ...object.Object) object.Object  { return mathOneArg("asin", math.Asin, args) }
+func builtinAcos(args ...object.Object) object.Object  { return mathOneArg("acos", math.Acos, args) }
+func builtinAtan(args ...object.Object) object.Object  { return mathOneArg("atan", math.Atan, args) }
+func builtinLog(args ...object.Object) object.Object   { return mathOneArg("log", math.Log, args) }
+func builtinLog2(args ...object.Object) object.Object  { return mathOneArg("log2", math.Log2, args) }
+func builtinLog10(args ...object.Object) object.Object { return mathOneArg("log10", math.Log10, args) }
+func builtinExp(args ...object.Object) object.Object   { return mathOneArg("exp", math.Exp, args) }
+
+func builtinRandom(args ...object.Object) object.Object {
+	if len(args) == 0 {
+		return &object.Float{Value: rand.Float64()}
+	}
+	if len(args) == 2 {
+		lo, ok1 := object.ToInt(args[0])
+		hi, ok2 := object.ToInt(args[1])
+		if !ok1 || !ok2 {
+			return errObj("random: arguments must be integers")
+		}
+		if lo >= hi {
+			return errObj("random: min must be less than max")
+		}
+		return &object.Int{Value: lo + rand.Int63n(hi-lo)}
+	}
+	return errObj("random: expected 0 or 2 arguments, got %d", len(args))
 }
