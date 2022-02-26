@@ -61,6 +61,7 @@ func Register(env *environ.Env) {
 	registerMath(env)
 	registerMaps(env)
 	registerTypes(env)
+	registerFunctional(env)
 }
 
 var PrintOutput strings.Builder
