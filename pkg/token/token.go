@@ -69,6 +69,12 @@ const (
 	Break
 	Continue
 	Nil
+	Const
+	Typeof
+	Question
+	QuestionQuestion
+	QuestionDot
+	Ellipsis
 )
 
 var typeNames = map[Type]string{
@@ -125,7 +131,13 @@ var typeNames = map[Type]string{
 	Match:       "match",
 	Break:       "break",
 	Continue:    "continue",
-	Nil:         "nil",
+	Nil:              "nil",
+	Const:            "const",
+	Typeof:           "typeof",
+	Question:         "?",
+	QuestionQuestion: "??",
+	QuestionDot:      "?.",
+	Ellipsis:         "...",
 }
 
 func (t Type) String() string {
@@ -151,6 +163,8 @@ var keywords = map[string]Type{
 	"true":     True,
 	"false":    False,
 	"nil":      Nil,
+	"const":    Const,
+	"typeof":   Typeof,
 }
 
 func LookupIdent(ident string) Type {
