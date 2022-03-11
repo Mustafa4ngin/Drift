@@ -93,6 +93,8 @@ func (p *Parser) parseStatement() ast.Stmt {
 	switch p.cur.Type {
 	case token.Let:
 		return p.parseLetStmt()
+	case token.Const:
+		return p.parseConstStmt()
 	case token.Return:
 		return p.parseReturnStmt()
 	case token.While:
@@ -150,6 +152,33 @@ func (p *Parser) parseLetStmt() ast.Stmt {
 	value := p.parseExpression(PrecNone)
 	p.skipSemicolon()
 	return &ast.LetStmt{Name: name, Mutable: mutable, TypeAnn: typeAnn, Value: value, Tok: start}
+}
+
+func (p *Parser) parseConstStmt() ast.Stmt {
+	start := p.cur.Span
+	p.advance() // skip 'const'
+
+	if p.cur.Type != token.Ident {
+		p.errors.Add(errors.ParseError("expected identifier after 'const'", p.cur.Span))
+		p.recover()
+		return nil
+	}
+	name := &ast.Ident{Name: p.cur.Literal, Tok: p.cur.Span}
+	p.advance()
+
+	var typeAnn *ast.TypeExpr
+	if p.cur.Type == token.Colon {
+		p.advance()
+		typeAnn = p.parseTypeExpr()
+	}
+
+	if !p.expect(token.Assign) {
+		p.recover()
+		return nil
+	}
+	value := p.parseExpression(PrecNone)
+	p.skipSemicolon()
+	return &ast.ConstStmt{Name: name, TypeAnn: typeAnn, Value: value, Tok: start}
 }
 
 func (p *Parser) parseReturnStmt() ast.Stmt {
