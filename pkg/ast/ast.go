@@ -448,6 +448,81 @@ func (e *RangeExpr) String() string {
 	return fmt.Sprintf("%s..%s", e.Start, e.End)
 }
 
+// --- Const Statement ---
+
+type ConstStmt struct {
+	Name    *Ident
+	TypeAnn *TypeExpr
+	Value   Expr
+	Tok     token.Span
+}
+
+func (s *ConstStmt) Span() token.Span { return s.Tok }
+func (s *ConstStmt) stmtMarker()      {}
+func (s *ConstStmt) nodeMarker()      {}
+func (s *ConstStmt) String() string {
+	ann := ""
+	if s.TypeAnn != nil {
+		ann = ": " + s.TypeAnn.String()
+	}
+	return fmt.Sprintf("const %s%s = %s", s.Name, ann, s.Value)
+}
+
+// --- Typeof Expression ---
+
+type TypeofExpr struct {
+	Operand Expr
+	Tok     token.Span
+}
+
+func (e *TypeofExpr) Span() token.Span { return e.Tok }
+func (e *TypeofExpr) exprMarker()      {}
+func (e *TypeofExpr) nodeMarker()      {}
+func (e *TypeofExpr) String() string   { return fmt.Sprintf("typeof %s", e.Operand) }
+
+// --- Ternary Expression ---
+
+type TernaryExpr struct {
+	Cond Expr
+	Then Expr
+	Else Expr
+	Tok  token.Span
+}
+
+func (e *TernaryExpr) Span() token.Span { return e.Tok }
+func (e *TernaryExpr) exprMarker()      {}
+func (e *TernaryExpr) nodeMarker()      {}
+func (e *TernaryExpr) String() string {
+	return fmt.Sprintf("(%s ? %s : %s)", e.Cond, e.Then, e.Else)
+}
+
+// --- Null Coalescing Expression ---
+
+type NullCoalesceExpr struct {
+	Left  Expr
+	Right Expr
+	Tok   token.Span
+}
+
+func (e *NullCoalesceExpr) Span() token.Span { return e.Tok }
+func (e *NullCoalesceExpr) exprMarker()      {}
+func (e *NullCoalesceExpr) nodeMarker()      {}
+func (e *NullCoalesceExpr) String() string {
+	return fmt.Sprintf("(%s ?? %s)", e.Left, e.Right)
+}
+
+// --- Spread Expression ---
+
+type SpreadExpr struct {
+	Operand Expr
+	Tok     token.Span
+}
+
+func (e *SpreadExpr) Span() token.Span { return e.Tok }
+func (e *SpreadExpr) exprMarker()      {}
+func (e *SpreadExpr) nodeMarker()      {}
+func (e *SpreadExpr) String() string   { return fmt.Sprintf("...%s", e.Operand) }
+
 // --- Type Expressions ---
 
 type TypeExpr struct {
@@ -555,6 +630,22 @@ func Walk(node Node, visit Visitor) {
 	case *RangeExpr:
 		Walk(n.Start, visit)
 		Walk(n.End, visit)
+	case *ConstStmt:
+		Walk(n.Name, visit)
+		if n.Value != nil {
+			Walk(n.Value, visit)
+		}
+	case *TypeofExpr:
+		Walk(n.Operand, visit)
+	case *TernaryExpr:
+		Walk(n.Cond, visit)
+		Walk(n.Then, visit)
+		Walk(n.Else, visit)
+	case *NullCoalesceExpr:
+		Walk(n.Left, visit)
+		Walk(n.Right, visit)
+	case *SpreadExpr:
+		Walk(n.Operand, visit)
 	}
 }
 
