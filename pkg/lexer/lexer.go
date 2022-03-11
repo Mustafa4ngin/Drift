@@ -229,9 +229,28 @@ func (l *Lexer) NextToken() token.Token {
 		l.errors.Add(errors.LexError("unexpected character '|', did you mean '||' or '|>'?", l.makeSpan(start)))
 		return token.New(token.Illegal, "|", l.makeSpan(start))
 
+	case l.ch == '?':
+		if l.peek() == '?' {
+			l.advance()
+			l.advance()
+			return token.New(token.QuestionQuestion, "??", l.makeSpan(start))
+		}
+		if l.peek() == '.' {
+			l.advance()
+			l.advance()
+			return token.New(token.QuestionDot, "?.", l.makeSpan(start))
+		}
+		l.advance()
+		return token.New(token.Question, "?", l.makeSpan(start))
+
 	case l.ch == '.':
 		if l.peek() == '.' {
 			l.advance()
+			if l.peek() == '.' {
+				l.advance()
+				l.advance()
+				return token.New(token.Ellipsis, "...", l.makeSpan(start))
+			}
 			l.advance()
 			return token.New(token.DotDot, "..", l.makeSpan(start))
 		}
