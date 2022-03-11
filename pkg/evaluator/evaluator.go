@@ -19,6 +19,8 @@ func Eval(node ast.Node, env *environ.Env) object.Object {
 		return Eval(n.Expr, env)
 	case *ast.LetStmt:
 		return evalLetStmt(n, env)
+	case *ast.ConstStmt:
+		return evalConstStmt(n, env)
 	case *ast.ReturnStmt:
 		return evalReturnStmt(n, env)
 	case *ast.WhileStmt:
@@ -106,6 +108,15 @@ func evalLetStmt(s *ast.LetStmt, env *environ.Env) object.Object {
 		return val
 	}
 	env.Set(s.Name.Name, val, s.Mutable)
+	return object.NIL
+}
+
+func evalConstStmt(s *ast.ConstStmt, env *environ.Env) object.Object {
+	val := Eval(s.Value, env)
+	if isErr(val) {
+		return val
+	}
+	env.Set(s.Name.Name, val, false) // immutable by default
 	return object.NIL
 }
 
