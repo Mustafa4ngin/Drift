@@ -71,6 +71,8 @@ func Eval(node ast.Node, env *environ.Env) object.Object {
 		return evalPipeExpr(n, env)
 	case *ast.RangeExpr:
 		return evalRangeExpr(n, env)
+	case *ast.TypeofExpr:
+		return evalTypeofExpr(n, env)
 	default:
 		return runtimeErr("unknown node type: %T", node)
 	}
@@ -698,6 +700,14 @@ func evalRangeExpr(r *ast.RangeExpr, env *environ.Env) object.Object {
 		return runtimeErr("range end must be integer")
 	}
 	return &object.Range{Start: s, End: e}
+}
+
+func evalTypeofExpr(t *ast.TypeofExpr, env *environ.Env) object.Object {
+	val := Eval(t.Operand, env)
+	if isErr(val) {
+		return val
+	}
+	return &object.String{Value: val.Type()}
 }
 
 type runtimeError struct {
