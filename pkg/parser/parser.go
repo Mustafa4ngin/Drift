@@ -309,6 +309,10 @@ func (p *Parser) parseInfixExpr(left ast.Expr) ast.Expr {
 		token.Eq, token.NotEq, token.Lt, token.Gt, token.LtEq, token.GtEq,
 		token.And, token.Or:
 		return p.parseBinaryExpr(left)
+	case token.Question:
+		return p.parseTernaryExpr(left)
+	case token.QuestionQuestion:
+		return p.parseNullCoalesceExpr(left)
 	case token.Pipe:
 		return p.parsePipeExpr(left)
 	case token.DotDot:
@@ -599,6 +603,24 @@ func (p *Parser) parseMatchArm() *ast.MatchArm {
 	body := p.parseExpression(PrecNone)
 	p.skipSemicolon()
 	return &ast.MatchArm{Pattern: pattern, Body: body, Tok: span}
+}
+
+func (p *Parser) parseTernaryExpr(cond ast.Expr) ast.Expr {
+	span := p.cur.Span
+	p.advance() // skip ?
+	then := p.parseExpression(PrecNone)
+	if !p.expect(token.Colon) {
+		return nil
+	}
+	elseExpr := p.parseExpression(PrecTernary)
+	return &ast.TernaryExpr{Cond: cond, Then: then, Else: elseExpr, Tok: span}
+}
+
+func (p *Parser) parseNullCoalesceExpr(left ast.Expr) ast.Expr {
+	span := p.cur.Span
+	p.advance() // skip ??
+	right := p.parseExpression(PrecNullCoalesce)
+	return &ast.NullCoalesceExpr{Left: left, Right: right, Tok: span}
 }
 
 func (p *Parser) parseTypeofExpr() ast.Expr {

@@ -7,6 +7,8 @@ type Precedence int
 const (
 	PrecNone       Precedence = iota
 	PrecAssign                        // =
+	PrecTernary                       // ? :
+	PrecNullCoalesce                  // ??
 	PrecPipe                          // |>
 	PrecOr                            // ||
 	PrecAnd                           // &&
@@ -21,6 +23,10 @@ const (
 
 func tokenPrecedence(t token.Type) Precedence {
 	switch t {
+	case token.Question:
+		return PrecTernary
+	case token.QuestionQuestion:
+		return PrecNullCoalesce
 	case token.Pipe:
 		return PrecPipe
 	case token.Or:
