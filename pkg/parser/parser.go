@@ -295,6 +295,8 @@ func (p *Parser) parsePrefixExpr() ast.Expr {
 		return p.parseFnExpr()
 	case token.Match:
 		return p.parseMatchExpr()
+	case token.Typeof:
+		return p.parseTypeofExpr()
 	default:
 		p.errors.Add(errors.ParseErrorf(p.cur.Span, "unexpected token %s", p.cur.Type))
 		return nil
@@ -597,6 +599,13 @@ func (p *Parser) parseMatchArm() *ast.MatchArm {
 	body := p.parseExpression(PrecNone)
 	p.skipSemicolon()
 	return &ast.MatchArm{Pattern: pattern, Body: body, Tok: span}
+}
+
+func (p *Parser) parseTypeofExpr() ast.Expr {
+	span := p.cur.Span
+	p.advance() // skip 'typeof'
+	operand := p.parseExpression(PrecUnary)
+	return &ast.TypeofExpr{Operand: operand, Tok: span}
 }
 
 func (p *Parser) parseParamList() []*ast.Param {
