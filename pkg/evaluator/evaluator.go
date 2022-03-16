@@ -73,6 +73,10 @@ func Eval(node ast.Node, env *environ.Env) object.Object {
 		return evalRangeExpr(n, env)
 	case *ast.TypeofExpr:
 		return evalTypeofExpr(n, env)
+	case *ast.TernaryExpr:
+		return evalTernaryExpr(n, env)
+	case *ast.NullCoalesceExpr:
+		return evalNullCoalesceExpr(n, env)
 	default:
 		return runtimeErr("unknown node type: %T", node)
 	}
@@ -700,6 +704,28 @@ func evalRangeExpr(r *ast.RangeExpr, env *environ.Env) object.Object {
 		return runtimeErr("range end must be integer")
 	}
 	return &object.Range{Start: s, End: e}
+}
+
+func evalTernaryExpr(t *ast.TernaryExpr, env *environ.Env) object.Object {
+	cond := Eval(t.Cond, env)
+	if isErr(cond) {
+		return cond
+	}
+	if object.IsTruthy(cond) {
+		return Eval(t.Then, env)
+	}
+	return Eval(t.Else, env)
+}
+
+func evalNullCoalesceExpr(n *ast.NullCoalesceExpr, env *environ.Env) object.Object {
+	left := Eval(n.Left, env)
+	if isErr(left) {
+		return left
+	}
+	if _, ok := left.(*object.Nil); ok {
+		return Eval(n.Right, env)
+	}
+	return left
 }
 
 func evalTypeofExpr(t *ast.TypeofExpr, env *environ.Env) object.Object {
