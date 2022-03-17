@@ -736,17 +736,63 @@ func evalTypeofExpr(t *ast.TypeofExpr, env *environ.Env) object.Object {
 	return &object.String{Value: val.Type()}
 }
 
-type runtimeError struct {
-	Message string
+// --- Call Stack ---
+
+type CallFrame struct {
+	FnName string
+	Span   string
 }
 
-func (e *runtimeError) Type() string          { return "error" }
-func (e *runtimeError) Inspect() string       { return "ERROR: " + e.Message }
+var callStack []CallFrame
+
+func pushFrame(name, span string) {
+	callStack = append(callStack, CallFrame{FnName: name, Span: span})
+}
+
+func popFrame() {
+	if len(callStack) > 0 {
+		callStack = callStack[:len(callStack)-1]
+	}
+}
+
+// GetStackTrace returns the current call stack as a formatted string
+func GetStackTrace() string {
+	if len(callStack) == 0 {
+		return ""
+	}
+	var result string
+	for i := len(callStack) - 1; i >= 0; i-- {
+		f := callStack[i]
+		result += fmt.Sprintf("  at %s (%s)\n", f.FnName, f.Span)
+	}
+	return result
+}
+
+// ResetCallStack clears the call stack
+func ResetCallStack() {
+	callStack = callStack[:0]
+}
+
+type runtimeError struct {
+	Message    string
+	StackTrace string
+}
+
+func (e *runtimeError) Type() string    { return "error" }
+func (e *runtimeError) Inspect() string {
+	if e.StackTrace != "" {
+		return "ERROR: " + e.Message + "\nStack trace:\n" + e.StackTrace
+	}
+	return "ERROR: " + e.Message
+}
 func (e *runtimeError) HashKey() uint64       { return 0 }
 func (e *runtimeError) Equals(other object.Object) bool { return false }
 
 func runtimeErr(format string, args ...interface{}) *runtimeError {
-	return &runtimeError{Message: fmt.Sprintf(format, args...)}
+	return &runtimeError{
+		Message:    fmt.Sprintf(format, args...),
+		StackTrace: GetStackTrace(),
+	}
 }
 
 func isErr(obj object.Object) bool {
