@@ -525,11 +525,17 @@ func applyFunction(fn object.Object, args []object.Object) object.Object {
 		if len(args) != len(f.Params) {
 			return runtimeErr("expected %d arguments, got %d", len(f.Params), len(args))
 		}
+		name := f.Name
+		if name == "" {
+			name = "<anonymous>"
+		}
+		pushFrame(name, f.Body.Span().String())
 		scope := environ.NewEnclosed(f.Env)
 		for i, p := range f.Params {
 			scope.Set(p.Name.Name, args[i], false)
 		}
 		result := Eval(f.Body, scope)
+		popFrame()
 		if rv, ok := result.(*object.ReturnValue); ok {
 			return rv.Value
 		}
