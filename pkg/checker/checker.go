@@ -115,6 +115,8 @@ func (c *Checker) checkStmt(stmt ast.Stmt) {
 	case *ast.AssignStmt:
 		c.checkExpr(s.Target)
 		c.checkExpr(s.Value)
+	case *ast.ConstStmt:
+		c.checkConstStmt(s)
 	case *ast.BreakStmt, *ast.ContinueStmt:
 		// valid in loops; deeper analysis skipped
 	}
@@ -172,6 +174,21 @@ func (c *Checker) checkExpr(expr ast.Expr) *typesys.Type {
 		return c.checkPipe(e)
 	case *ast.RangeExpr:
 		return c.checkRange(e)
+	case *ast.TypeofExpr:
+		c.checkExpr(e.Operand)
+		return typesys.TString
+	case *ast.TernaryExpr:
+		c.checkExpr(e.Cond)
+		thenType := c.checkExpr(e.Then)
+		c.checkExpr(e.Else)
+		return thenType
+	case *ast.NullCoalesceExpr:
+		lt := c.checkExpr(e.Left)
+		c.checkExpr(e.Right)
+		return lt
+	case *ast.SpreadExpr:
+		c.checkExpr(e.Operand)
+		return typesys.TAny
 	default:
 		return typesys.TAny
 	}
@@ -425,6 +442,19 @@ func (c *Checker) checkRange(r *ast.RangeExpr) *typesys.Type {
 }
 
 func (c *Checker) checkLetStmt(s *ast.LetStmt) {
+	valType := c.checkExpr(s.Value)
+	if s.TypeAnn != nil {
+		annType := c.resolveTypeExpr(s.TypeAnn)
+		if !annType.Equals(valType) && valType.Kind != typesys.KindAny {
+			c.addError(s.Tok, "type mismatch: declared "+annType.String()+" but got "+valType.String())
+		}
+		c.scope.define(s.Name.Name, annType)
+	} else {
+		c.scope.define(s.Name.Name, valType)
+	}
+}
+
+func (c *Checker) checkConstStmt(s *ast.ConstStmt) {
 	valType := c.checkExpr(s.Value)
 	if s.TypeAnn != nil {
 		annType := c.resolveTypeExpr(s.TypeAnn)
