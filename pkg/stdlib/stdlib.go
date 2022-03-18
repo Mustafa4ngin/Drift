@@ -64,6 +64,9 @@ func Register(env *environ.Env) {
 	registerFunctional(env)
 	env.Set("assert", &object.Builtin{Name: "assert", Fn: builtinAssert}, false)
 	env.Set("assert_eq", &object.Builtin{Name: "assert_eq", Fn: builtinAssertEq}, false)
+	env.Set("try", &object.Builtin{Name: "try", Fn: builtinTry}, false)
+	env.Set("error", &object.Builtin{Name: "error", Fn: builtinError}, false)
+	env.Set("is_error", &object.Builtin{Name: "is_error", Fn: builtinIsError}, false)
 }
 
 var PrintOutput strings.Builder
@@ -438,6 +441,45 @@ func (e *errObject) Equals(other object.Object) bool { return false }
 
 func errObj(format string, args ...interface{}) *errObject {
 	return &errObject{Message: fmt.Sprintf(format, args...)}
+}
+
+// try(fn) — calls fn(), returns result or error object (never crashes)
+func builtinTry(args ...object.Object) object.Object {
+	if len(args) != 1 {
+		return errObj("try: expected 1 argument (fn), got %d", len(args))
+	}
+	fn, ok := args[0].(*object.Fn)
+	if !ok {
+		if b, ok := args[0].(*object.Builtin); ok {
+			result := b.Fn()
+			return result // errors are already objects
+		}
+		return errObj("try: argument must be function")
+	}
+	scope := environ.NewEnclosed(fn.Env)
+	result := evalBlock(fn, scope)
+	// Return error objects as-is instead of crashing
+	return result
+}
+
+// error(msg) — creates an error object
+func builtinError(args ...object.Object) object.Object {
+	if len(args) != 1 {
+		return errObj("error: expected 1 argument, got %d", len(args))
+	}
+	s, ok := args[0].(*object.String)
+	if !ok {
+		return errObj(args[0].Inspect())
+	}
+	return errObj(s.Value)
+}
+
+// is_error(val) — checks if value is an error
+func builtinIsError(args ...object.Object) object.Object {
+	if len(args) != 1 {
+		return errObj("is_error: expected 1 argument, got %d", len(args))
+	}
+	return object.NativeBool(object.IsError(args[0]))
 }
 
 func builtinAssert(args ...object.Object) object.Object {
