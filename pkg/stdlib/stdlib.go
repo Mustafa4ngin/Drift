@@ -62,6 +62,8 @@ func Register(env *environ.Env) {
 	registerMaps(env)
 	registerTypes(env)
 	registerFunctional(env)
+	env.Set("assert", &object.Builtin{Name: "assert", Fn: builtinAssert}, false)
+	env.Set("assert_eq", &object.Builtin{Name: "assert_eq", Fn: builtinAssertEq}, false)
 }
 
 var PrintOutput strings.Builder
@@ -436,4 +438,36 @@ func (e *errObject) Equals(other object.Object) bool { return false }
 
 func errObj(format string, args ...interface{}) *errObject {
 	return &errObject{Message: fmt.Sprintf(format, args...)}
+}
+
+func builtinAssert(args ...object.Object) object.Object {
+	if len(args) < 1 || len(args) > 2 {
+		return errObj("assert: expected 1-2 arguments, got %d", len(args))
+	}
+	if !object.IsTruthy(args[0]) {
+		msg := "assertion failed"
+		if len(args) == 2 {
+			if s, ok := args[1].(*object.String); ok {
+				msg = "assertion failed: " + s.Value
+			}
+		}
+		return errObj(msg)
+	}
+	return object.NIL
+}
+
+func builtinAssertEq(args ...object.Object) object.Object {
+	if len(args) < 2 || len(args) > 3 {
+		return errObj("assert_eq: expected 2-3 arguments, got %d", len(args))
+	}
+	if !args[0].Equals(args[1]) {
+		msg := fmt.Sprintf("assertion failed: expected %s, got %s", args[0].Inspect(), args[1].Inspect())
+		if len(args) == 3 {
+			if s, ok := args[2].(*object.String); ok {
+				msg = fmt.Sprintf("assertion failed (%s): expected %s, got %s", s.Value, args[0].Inspect(), args[1].Inspect())
+			}
+		}
+		return errObj(msg)
+	}
+	return object.NIL
 }
