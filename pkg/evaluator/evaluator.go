@@ -3,6 +3,7 @@ package evaluator
 import (
 	"fmt"
 	"math"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/Mustafa4ngin/Drift/pkg/ast"
@@ -377,6 +378,9 @@ func evalBinaryOp(op token.Type, left, right object.Object) object.Object {
 		if r, ok := right.(*object.Float); ok {
 			return evalFloatBinaryOp(op, float64(l.Value), r.Value)
 		}
+		if r, ok := right.(*object.String); ok && op == token.Star {
+			return &object.String{Value: stringRepeat(r.Value, int(l.Value))}
+		}
 	case *object.Float:
 		if r, ok := right.(*object.Float); ok {
 			return evalFloatBinaryOp(op, l.Value, r.Value)
@@ -387,6 +391,9 @@ func evalBinaryOp(op token.Type, left, right object.Object) object.Object {
 	case *object.String:
 		if r, ok := right.(*object.String); ok {
 			return evalStringBinaryOp(op, l.Value, r.Value)
+		}
+		if r, ok := right.(*object.Int); ok && op == token.Star {
+			return &object.String{Value: stringRepeat(l.Value, int(r.Value))}
 		}
 	case *object.Array:
 		if r, ok := right.(*object.Array); ok && op == token.Plus {
@@ -740,6 +747,13 @@ func evalTypeofExpr(t *ast.TypeofExpr, env *environ.Env) object.Object {
 		return val
 	}
 	return &object.String{Value: val.Type()}
+}
+
+func stringRepeat(s string, n int) string {
+	if n <= 0 {
+		return ""
+	}
+	return strings.Repeat(s, n)
 }
 
 // --- Call Stack ---
