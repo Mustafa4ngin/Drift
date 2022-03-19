@@ -1,6 +1,8 @@
 package stdlib
 
 import (
+	"sort"
+
 	"github.com/Mustafa4ngin/Drift/pkg/environ"
 	"github.com/Mustafa4ngin/Drift/pkg/object"
 )
@@ -21,6 +23,7 @@ func registerArrays(env *environ.Env) {
 	env.Set("foreach", &object.Builtin{Name: "foreach", Fn: builtinForEach}, false)
 	env.Set("range_array", &object.Builtin{Name: "range_array", Fn: builtinRangeArray}, false)
 	env.Set("fill", &object.Builtin{Name: "fill", Fn: builtinFill}, false)
+	env.Set("sort_by", &object.Builtin{Name: "sort_by", Fn: builtinSortBy}, false)
 }
 
 func builtinFlat(args ...object.Object) object.Object {
@@ -397,4 +400,69 @@ func builtinFill(args ...object.Object) object.Object {
 		result[i] = args[0]
 	}
 	return &object.Array{Elements: result}
+}
+
+// sort_by(arr, key_fn) — sorts array using key function for comparison
+func builtinSortBy(args ...object.Object) object.Object {
+	if len(args) != 2 {
+		return errObj("sort_by: expected 2 arguments (array, key_fn), got %d", len(args))
+	}
+	arr, ok := args[0].(*object.Array)
+	if !ok {
+		return errObj("sort_by: first argument must be array")
+	}
+	fn, ok := args[1].(*object.Fn)
+	if !ok {
+		return errObj("sort_by: second argument must be function")
+	}
+	result := arr.Copy()
+	keys := make([]object.Object, len(result.Elements))
+	for i, el := range result.Elements {
+		scope := environ.NewEnclosed(fn.Env)
+		if len(fn.Params) > 0 {
+			scope.Set(fn.Params[0].Name.Name, el, false)
+		}
+		keys[i] = evalBlock(fn, scope)
+	}
+	sort.SliceStable(result.Elements, func(i, j int) bool {
+		return compareObj(keys[i], keys[j]) < 0
+	})
+	return result
+}
+
+func compareObj(a, b object.Object) int {
+	if ai, ok := a.(*object.Int); ok {
+		if bi, ok := b.(*object.Int); ok {
+			if ai.Value < bi.Value {
+				return -1
+			}
+			if ai.Value > bi.Value {
+				return 1
+			}
+			return 0
+		}
+	}
+	if af, ok := a.(*object.Float); ok {
+		if bf, ok := b.(*object.Float); ok {
+			if af.Value < bf.Value {
+				return -1
+			}
+			if af.Value > bf.Value {
+				return 1
+			}
+			return 0
+		}
+	}
+	if as, ok := a.(*object.String); ok {
+		if bs, ok := b.(*object.String); ok {
+			if as.Value < bs.Value {
+				return -1
+			}
+			if as.Value > bs.Value {
+				return 1
+			}
+			return 0
+		}
+	}
+	return 0
 }
