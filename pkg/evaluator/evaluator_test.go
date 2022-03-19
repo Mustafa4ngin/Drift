@@ -483,6 +483,88 @@ sum
 	testIntResult(t, input, 25)
 }
 
+func TestEvalStringComparisons(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected bool
+	}{
+		{`"apple" < "banana"`, true},
+		{`"banana" > "apple"`, true},
+		{`"abc" <= "abc"`, true},
+		{`"abc" >= "abc"`, true},
+		{`"abc" <= "abd"`, true},
+		{`"z" > "a"`, true},
+		{`"" < "a"`, true},
+		{`"abc" == "abc"`, true},
+		{`"abc" != "def"`, true},
+	}
+	for _, tc := range tests {
+		assertBool(t, testEval(tc.input), tc.expected, tc.input)
+	}
+}
+
+func TestEvalStringMultiplication(t *testing.T) {
+	result := testEval(`"abc" * 3`)
+	s := result.(*object.String)
+	if s.Value != "abcabcabc" {
+		t.Errorf("expected 'abcabcabc', got %q", s.Value)
+	}
+	result2 := testEval(`3 * "xy"`)
+	s2 := result2.(*object.String)
+	if s2.Value != "xyxyxy" {
+		t.Errorf("expected 'xyxyxy', got %q", s2.Value)
+	}
+	result3 := testEval(`"abc" * 0`)
+	s3 := result3.(*object.String)
+	if s3.Value != "" {
+		t.Errorf("expected empty string, got %q", s3.Value)
+	}
+}
+
+func TestEvalConstBinding(t *testing.T) {
+	testIntResult(t, "const x = 42; x", 42)
+	result := testEval("const x = 1; x = 2")
+	if !isErr(result) {
+		t.Error("expected error for const reassignment")
+	}
+}
+
+func TestEvalTypeof(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected string
+	}{
+		{`typeof 42`, "int"},
+		{`typeof 3.14`, "float"},
+		{`typeof "hello"`, "string"},
+		{`typeof true`, "bool"},
+		{`typeof nil`, "nil"},
+		{`typeof [1, 2]`, "array"},
+		{`typeof {"a": 1}`, "map"},
+	}
+	for _, tc := range tests {
+		result := testEval(tc.input)
+		s, ok := result.(*object.String)
+		if !ok {
+			t.Fatalf("[%s] expected String, got %T", tc.input, result)
+		}
+		if s.Value != tc.expected {
+			t.Errorf("[%s] expected %q, got %q", tc.input, tc.expected, s.Value)
+		}
+	}
+}
+
+func TestEvalTernary(t *testing.T) {
+	testIntResult(t, "true ? 1 : 2", 1)
+	testIntResult(t, "false ? 1 : 2", 2)
+	testIntResult(t, "(5 > 3) ? 10 : 20", 10)
+}
+
+func TestEvalNullCoalesce(t *testing.T) {
+	testIntResult(t, "nil ?? 42", 42)
+	testIntResult(t, "10 ?? 42", 10)
+}
+
 func TestEvalComplexProgram(t *testing.T) {
 	input := `
 fn sum_to(n: int) -> int {
