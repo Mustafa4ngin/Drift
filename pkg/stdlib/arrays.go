@@ -24,6 +24,7 @@ func registerArrays(env *environ.Env) {
 	env.Set("range_array", &object.Builtin{Name: "range_array", Fn: builtinRangeArray}, false)
 	env.Set("fill", &object.Builtin{Name: "fill", Fn: builtinFill}, false)
 	env.Set("sort_by", &object.Builtin{Name: "sort_by", Fn: builtinSortBy}, false)
+	env.Set("group_by", &object.Builtin{Name: "group_by", Fn: builtinGroupBy}, false)
 }
 
 func builtinFlat(args ...object.Object) object.Object {
@@ -427,6 +428,37 @@ func builtinSortBy(args ...object.Object) object.Object {
 	sort.SliceStable(result.Elements, func(i, j int) bool {
 		return compareObj(keys[i], keys[j]) < 0
 	})
+	return result
+}
+
+// group_by(arr, key_fn) — groups elements by computed key into a map
+func builtinGroupBy(args ...object.Object) object.Object {
+	if len(args) != 2 {
+		return errObj("group_by: expected 2 arguments (array, key_fn), got %d", len(args))
+	}
+	arr, ok := args[0].(*object.Array)
+	if !ok {
+		return errObj("group_by: first argument must be array")
+	}
+	fn, ok := args[1].(*object.Fn)
+	if !ok {
+		return errObj("group_by: second argument must be function")
+	}
+	result := object.NewMap()
+	for _, el := range arr.Elements {
+		scope := environ.NewEnclosed(fn.Env)
+		if len(fn.Params) > 0 {
+			scope.Set(fn.Params[0].Name.Name, el, false)
+		}
+		key := evalBlock(fn, scope)
+		existing, found := result.GetPair(key)
+		if found {
+			group := existing.(*object.Array)
+			group.Push(el)
+		} else {
+			result.SetPair(key, &object.Array{Elements: []object.Object{el}})
+		}
+	}
 	return result
 }
 
