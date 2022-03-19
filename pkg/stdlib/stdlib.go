@@ -67,6 +67,7 @@ func Register(env *environ.Env) {
 	env.Set("try", &object.Builtin{Name: "try", Fn: builtinTry}, false)
 	env.Set("error", &object.Builtin{Name: "error", Fn: builtinError}, false)
 	env.Set("is_error", &object.Builtin{Name: "is_error", Fn: builtinIsError}, false)
+	env.Set("format", &object.Builtin{Name: "format", Fn: builtinFormat}, false)
 }
 
 var PrintOutput strings.Builder
@@ -441,6 +442,23 @@ func (e *errObject) Equals(other object.Object) bool { return false }
 
 func errObj(format string, args ...interface{}) *errObject {
 	return &errObject{Message: fmt.Sprintf(format, args...)}
+}
+
+// format(template, args...) — positional placeholder replacement
+func builtinFormat(args ...object.Object) object.Object {
+	if len(args) < 1 {
+		return errObj("format: expected at least 1 argument")
+	}
+	tmpl, ok := args[0].(*object.String)
+	if !ok {
+		return errObj("format: first argument must be string template")
+	}
+	result := tmpl.Value
+	for i := 1; i < len(args); i++ {
+		placeholder := fmt.Sprintf("{%d}", i-1)
+		result = strings.ReplaceAll(result, placeholder, args[i].Inspect())
+	}
+	return &object.String{Value: result}
 }
 
 // try(fn) — calls fn(), returns result or error object (never crashes)
