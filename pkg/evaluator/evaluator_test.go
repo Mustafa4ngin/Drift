@@ -565,6 +565,44 @@ func TestEvalNullCoalesce(t *testing.T) {
 	testIntResult(t, "10 ?? 42", 10)
 }
 
+func TestEvalDeepRecursion(t *testing.T) {
+	input := `
+fn countdown(n: int) -> int {
+    if n <= 0 { 0 } else { countdown(n - 1) }
+}
+countdown(500)
+`
+	testIntResult(t, input, 0)
+}
+
+func TestEvalNestedClosureCapture(t *testing.T) {
+	input := `
+fn makeMultiplier(factor: int) -> fn {
+    fn(x: int) -> int { x * factor }
+}
+let double = makeMultiplier(2)
+let triple = makeMultiplier(3)
+double(5) + triple(5)
+`
+	testIntResult(t, input, 25)
+}
+
+func TestEvalBlockExpression(t *testing.T) {
+	testIntResult(t, "let x = { let a = 1; let b = 2; a + b }; x", 3)
+}
+
+func TestEvalMapIndexAssign(t *testing.T) {
+	testIntResult(t, `let m = {"a": 1}; m["a"] = 42; m["a"]`, 42)
+}
+
+func TestEvalArrayCompoundAssign(t *testing.T) {
+	testIntResult(t, "let a = [10, 20, 30]; a[1] += 5; a[1]", 25)
+}
+
+func TestEvalNestedMap(t *testing.T) {
+	testIntResult(t, `let m = {"inner": {"val": 99}}; m["inner"]["val"]`, 99)
+}
+
 func TestEvalComplexProgram(t *testing.T) {
 	input := `
 fn sum_to(n: int) -> int {
