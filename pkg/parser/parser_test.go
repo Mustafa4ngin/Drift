@@ -584,3 +584,124 @@ func TestParseMapLiteral(t *testing.T) {
 		t.Errorf("expected 2 entries, got %d", len(m.Keys))
 	}
 }
+
+func TestParseConstStmt(t *testing.T) {
+	prog := parseOK(t, "const PI = 3.14")
+	if len(prog.Stmts) != 1 {
+		t.Fatalf("expected 1 statement, got %d", len(prog.Stmts))
+	}
+	cs, ok := prog.Stmts[0].(*ast.ConstStmt)
+	if !ok {
+		t.Fatalf("expected ConstStmt, got %T", prog.Stmts[0])
+	}
+	if cs.Name.Name != "PI" {
+		t.Errorf("expected 'PI', got %q", cs.Name.Name)
+	}
+}
+
+func TestParseConstWithType(t *testing.T) {
+	prog := parseOK(t, "const MAX: int = 100")
+	cs := prog.Stmts[0].(*ast.ConstStmt)
+	if cs.TypeAnn == nil {
+		t.Fatal("expected type annotation")
+	}
+	if cs.TypeAnn.Name != "int" {
+		t.Errorf("expected 'int', got %q", cs.TypeAnn.Name)
+	}
+}
+
+func TestParseTypeofExpr(t *testing.T) {
+	expr := parseExpr(t, "typeof x")
+	te, ok := expr.(*ast.TypeofExpr)
+	if !ok {
+		t.Fatalf("expected TypeofExpr, got %T", expr)
+	}
+	id := te.Operand.(*ast.Ident)
+	if id.Name != "x" {
+		t.Errorf("expected 'x', got %q", id.Name)
+	}
+}
+
+func TestParseTernaryExpr(t *testing.T) {
+	expr := parseExpr(t, "x > 0 ? 1 : -1")
+	te, ok := expr.(*ast.TernaryExpr)
+	if !ok {
+		t.Fatalf("expected TernaryExpr, got %T", expr)
+	}
+	if te.Cond == nil || te.Then == nil || te.Else == nil {
+		t.Fatal("ternary parts should not be nil")
+	}
+}
+
+func TestParseNullCoalesce(t *testing.T) {
+	expr := parseExpr(t, "x ?? 42")
+	nc, ok := expr.(*ast.NullCoalesceExpr)
+	if !ok {
+		t.Fatalf("expected NullCoalesceExpr, got %T", expr)
+	}
+	left := nc.Left.(*ast.Ident)
+	if left.Name != "x" {
+		t.Errorf("expected 'x', got %q", left.Name)
+	}
+}
+
+func TestParsePrecedenceChain(t *testing.T) {
+	// Test that ternary has lower precedence than comparison
+	expr := parseExpr(t, "a + b > c ? d : e")
+	te, ok := expr.(*ast.TernaryExpr)
+	if !ok {
+		t.Fatalf("expected TernaryExpr at top level, got %T", expr)
+	}
+	// The condition should be (a + b) > c
+	cond, ok := te.Cond.(*ast.BinaryExpr)
+	if !ok {
+		t.Fatalf("expected BinaryExpr condition, got %T", te.Cond)
+	}
+	if cond.Op != token.Gt {
+		t.Errorf("expected > operator, got %s", cond.Op)
+	}
+}
+
+func TestParseNestedTernary(t *testing.T) {
+	expr := parseExpr(t, "a ? b ? 1 : 2 : 3")
+	te, ok := expr.(*ast.TernaryExpr)
+	if !ok {
+		t.Fatalf("expected TernaryExpr, got %T", expr)
+	}
+	// Then branch should also be a ternary
+	inner, ok := te.Then.(*ast.TernaryExpr)
+	if !ok {
+		t.Fatalf("expected nested TernaryExpr in then, got %T", te.Then)
+	}
+	_ = inner
+}
+
+func TestParseErrorRecovery(t *testing.T) {
+	// Should not panic on malformed input
+	prog, errs := Parse("let = ;")
+	if !errs.HasErrors() {
+		t.Fatal("expected parse errors")
+	}
+	_ = prog
+}
+
+func TestParseMultiStmtWithConst(t *testing.T) {
+	prog := parseOK(t, "const x = 1; let y = 2; x + y")
+	if len(prog.Stmts) != 3 {
+		t.Errorf("expected 3 statements, got %d", len(prog.Stmts))
+	}
+}
+
+func TestParseChainedNullCoalesce(t *testing.T) {
+	expr := parseExpr(t, "a ?? b ?? c")
+	nc, ok := expr.(*ast.NullCoalesceExpr)
+	if !ok {
+		t.Fatalf("expected NullCoalesceExpr, got %T", expr)
+	}
+	// Left-associative: (a ?? b) ?? c
+	innerNC, ok := nc.Left.(*ast.NullCoalesceExpr)
+	if !ok {
+		t.Fatalf("expected nested NullCoalesceExpr in left, got %T", nc.Left)
+	}
+	_ = innerNC
+}
