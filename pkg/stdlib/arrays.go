@@ -25,6 +25,7 @@ func registerArrays(env *environ.Env) {
 	env.Set("fill", &object.Builtin{Name: "fill", Fn: builtinFill}, false)
 	env.Set("sort_by", &object.Builtin{Name: "sort_by", Fn: builtinSortBy}, false)
 	env.Set("group_by", &object.Builtin{Name: "group_by", Fn: builtinGroupBy}, false)
+	env.Set("frequencies", &object.Builtin{Name: "frequencies", Fn: builtinFrequencies}, false)
 }
 
 func builtinFlat(args ...object.Object) object.Object {
@@ -457,6 +458,28 @@ func builtinGroupBy(args ...object.Object) object.Object {
 			group.Push(el)
 		} else {
 			result.SetPair(key, &object.Array{Elements: []object.Object{el}})
+		}
+	}
+	return result
+}
+
+// frequencies(arr) — counts occurrences of each element
+func builtinFrequencies(args ...object.Object) object.Object {
+	if len(args) != 1 {
+		return errObj("frequencies: expected 1 argument, got %d", len(args))
+	}
+	arr, ok := args[0].(*object.Array)
+	if !ok {
+		return errObj("frequencies: argument must be array")
+	}
+	result := object.NewMap()
+	for _, el := range arr.Elements {
+		existing, found := result.GetPair(el)
+		if found {
+			count := existing.(*object.Int)
+			result.SetPair(el, &object.Int{Value: count.Value + 1})
+		} else {
+			result.SetPair(el, &object.Int{Value: 1})
 		}
 	}
 	return result
