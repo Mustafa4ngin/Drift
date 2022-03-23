@@ -500,3 +500,98 @@ func TestLoneAmpersand(t *testing.T) {
 		t.Fatal("expected error for lone ampersand")
 	}
 }
+
+func TestNewTokenTypes(t *testing.T) {
+	tests := []struct {
+		input string
+		typ   token.Type
+		lit   string
+	}{
+		{"?", token.Question, "?"},
+		{"??", token.QuestionQuestion, "??"},
+		{"?.", token.QuestionDot, "?."},
+		{"...", token.Ellipsis, "..."},
+		{"const", token.Const, "const"},
+		{"typeof", token.Typeof, "typeof"},
+	}
+	for _, tt := range tests {
+		tokens, errs := Tokenize(tt.input)
+		if errs.HasErrors() {
+			t.Errorf("input %q: unexpected errors: %s", tt.input, errs)
+			continue
+		}
+		if tokens[0].Type != tt.typ {
+			t.Errorf("input %q: expected %s, got %s", tt.input, tt.typ, tokens[0].Type)
+		}
+		if tokens[0].Literal != tt.lit {
+			t.Errorf("input %q: expected literal %q, got %q", tt.input, tt.lit, tokens[0].Literal)
+		}
+	}
+}
+
+func TestTernaryTokenSequence(t *testing.T) {
+	input := "x ? 1 : 2"
+	tokens, errs := Tokenize(input)
+	if errs.HasErrors() {
+		t.Fatalf("unexpected errors: %s", errs)
+	}
+	expected := []token.Type{
+		token.Ident, token.Question, token.Int, token.Colon, token.Int, token.EOF,
+	}
+	if len(tokens) != len(expected) {
+		t.Fatalf("expected %d tokens, got %d", len(expected), len(tokens))
+	}
+	for i, exp := range expected {
+		if tokens[i].Type != exp {
+			t.Errorf("token[%d]: expected %s, got %s", i, exp, tokens[i].Type)
+		}
+	}
+}
+
+func TestConstDeclaration(t *testing.T) {
+	input := "const PI = 3.14"
+	tokens, errs := Tokenize(input)
+	if errs.HasErrors() {
+		t.Fatalf("unexpected errors: %s", errs)
+	}
+	expected := []token.Type{token.Const, token.Ident, token.Assign, token.Float, token.EOF}
+	if len(tokens) != len(expected) {
+		t.Fatalf("expected %d tokens, got %d", len(expected), len(tokens))
+	}
+}
+
+func TestEllipsisVsDotDot(t *testing.T) {
+	input := "a..b ...c"
+	tokens, errs := Tokenize(input)
+	if errs.HasErrors() {
+		t.Fatalf("unexpected errors: %s", errs)
+	}
+	if tokens[1].Type != token.DotDot {
+		t.Errorf("expected DotDot, got %s", tokens[1].Type)
+	}
+	if tokens[3].Type != token.Ellipsis {
+		t.Errorf("expected Ellipsis, got %s", tokens[3].Type)
+	}
+}
+
+func TestUnicodeStringContent(t *testing.T) {
+	input := `"héllo wörld"`
+	tokens, errs := Tokenize(input)
+	if errs.HasErrors() {
+		t.Fatalf("unexpected errors: %s", errs)
+	}
+	if tokens[0].Literal != "héllo wörld" {
+		t.Errorf("expected unicode content, got %q", tokens[0].Literal)
+	}
+}
+
+func TestMultipleStrings(t *testing.T) {
+	input := `"a" + "b" + "c"`
+	tokens, errs := Tokenize(input)
+	if errs.HasErrors() {
+		t.Fatalf("unexpected errors: %s", errs)
+	}
+	if len(tokens) != 6 { // "a" + "b" + "c" EOF
+		t.Fatalf("expected 6 tokens, got %d", len(tokens))
+	}
+}
