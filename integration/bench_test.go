@@ -69,3 +69,100 @@ func BenchmarkArrayOperations(b *testing.B) {
 		evaluator.Eval(prog, env)
 	}
 }
+
+func BenchmarkStringConcat(b *testing.B) {
+	input := `let mut s = ""; let mut i = 0; while i < 100 { s = s + "x"; i += 1 }; len(s)`
+	prog, _ := parser.Parse(input)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		env := environ.New()
+		stdlib.Register(env)
+		stdlib.RegisterEval(evaluator.Eval)
+		evaluator.Eval(prog, env)
+	}
+}
+
+func BenchmarkMapOperations(b *testing.B) {
+	input := `let m = {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5}; m["c"] + m["e"]`
+	prog, _ := parser.Parse(input)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		env := environ.New()
+		evaluator.Eval(prog, env)
+	}
+}
+
+func BenchmarkClosureCreation(b *testing.B) {
+	input := `fn make(x) { fn(y) { x + y } }; let f = make(10); f(20)`
+	prog, _ := parser.Parse(input)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		env := environ.New()
+		evaluator.Eval(prog, env)
+	}
+}
+
+func BenchmarkTernary(b *testing.B) {
+	input := `let mut sum = 0; let mut i = 0; while i < 100 { sum += (i % 2 == 0) ? i : 0; i += 1 }; sum`
+	prog, _ := parser.Parse(input)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		env := environ.New()
+		evaluator.Eval(prog, env)
+	}
+}
+
+func BenchmarkNullCoalesce(b *testing.B) {
+	input := `let mut sum = 0; let mut i = 0; while i < 100 { let v = nil ?? i; sum += v; i += 1 }; sum`
+	prog, _ := parser.Parse(input)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		env := environ.New()
+		evaluator.Eval(prog, env)
+	}
+}
+
+func BenchmarkMatchExpression(b *testing.B) {
+	input := `
+let mut sum = 0
+let mut i = 0
+while i < 100 {
+    sum += match i % 4 {
+        0 => 1
+        1 => 2
+        2 => 3
+        _ => 4
+    }
+    i += 1
+}
+sum`
+	prog, _ := parser.Parse(input)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		env := environ.New()
+		evaluator.Eval(prog, env)
+	}
+}
+
+func BenchmarkLexerLargeInput(b *testing.B) {
+	// Build a large input string
+	input := ""
+	for i := 0; i < 100; i++ {
+		input += "let x = 42 + 3 * (10 - 2); "
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		lexer.Tokenize(input)
+	}
+}
+
+func BenchmarkParserLargeInput(b *testing.B) {
+	input := ""
+	for i := 0; i < 50; i++ {
+		input += "let x = 42 + 3 * (10 - 2); "
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		parser.Parse(input)
+	}
+}
