@@ -395,6 +395,111 @@ total
 `, 1000)
 }
 
+func TestConstDeclaration(t *testing.T) {
+	assertIntResult(t, `const x = 42; x`, 42)
+}
+
+func TestTypeofOperator(t *testing.T) {
+	assertStrResult(t, `typeof 42`, "int")
+	assertStrResult(t, `typeof "hi"`, "string")
+	assertStrResult(t, `typeof [1,2]`, "array")
+	assertStrResult(t, `typeof true`, "bool")
+	assertStrResult(t, `typeof nil`, "nil")
+}
+
+func TestTernaryExpression(t *testing.T) {
+	assertIntResult(t, `5 > 3 ? 100 : 200`, 100)
+	assertIntResult(t, `1 == 2 ? 10 : 20`, 20)
+	assertStrResult(t, `true ? "yes" : "no"`, "yes")
+}
+
+func TestNullCoalescing(t *testing.T) {
+	assertIntResult(t, `nil ?? 42`, 42)
+	assertIntResult(t, `10 ?? 42`, 10)
+	assertStrResult(t, `nil ?? nil ?? "fallback"`, "fallback")
+}
+
+func TestStringMultiplication(t *testing.T) {
+	assertStrResult(t, `"ha" * 3`, "hahaha")
+	assertStrResult(t, `3 * "abc"`, "abcabcabc")
+}
+
+func TestFormatFunction(t *testing.T) {
+	assertStrResult(t, `format("Hello {0}!", "World")`, "Hello World!")
+	assertStrResult(t, `format("{0} + {1} = {2}", 1, 2, 3)`, "1 + 2 = 3")
+}
+
+func TestQuickSort(t *testing.T) {
+	assertIntResult(t, `
+fn qsort(arr) {
+    if len(arr) <= 1 { return arr }
+    let pivot = arr[0]
+    let mut less = []
+    let mut greater = []
+    for i in 1..len(arr) {
+        if arr[i] <= pivot {
+            push(less, arr[i])
+        } else {
+            push(greater, arr[i])
+        }
+    }
+    qsort(less) + [pivot] + qsort(greater)
+}
+let sorted = qsort([5, 3, 8, 1, 9, 2, 7, 4, 6])
+sorted[0]
+`, 1)
+}
+
+func TestMergeSort(t *testing.T) {
+	assertIntResult(t, `
+fn merge_sorted(a, b) {
+    let mut result = []
+    let mut i = 0
+    let mut j = 0
+    while i < len(a) && j < len(b) {
+        if a[i] <= b[j] {
+            push(result, a[i])
+            i += 1
+        } else {
+            push(result, b[j])
+            j += 1
+        }
+    }
+    while i < len(a) { push(result, a[i]); i += 1 }
+    while j < len(b) { push(result, b[j]); j += 1 }
+    result
+}
+
+fn msort(arr) {
+    if len(arr) <= 1 { return arr }
+    let mid = len(arr) / 2
+    let left = msort(slice(arr, 0, mid))
+    let right = msort(slice(arr, mid))
+    merge_sorted(left, right)
+}
+let sorted = msort([38, 27, 43, 3, 9, 82, 10])
+sorted[0] + sorted[6]
+`, 85)
+}
+
+func TestDataProcessingPipeline(t *testing.T) {
+	assertIntResult(t, `
+let data = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+let result = filter(data, fn(x) { x % 2 == 0 })
+let doubled = map(result, fn(x) { x * 2 })
+sum(doubled)
+`, 60)
+}
+
+func TestFrequenciesIntegration(t *testing.T) {
+	assertIntResult(t, `
+let words = ["apple", "banana", "apple", "cherry", "banana", "apple"]
+let freq = frequencies(words)
+let k = keys(freq)
+len(k)
+`, 3)
+}
+
 func TestStringIteration(t *testing.T) {
 	assertIntResult(t, `
 let mut count = 0
