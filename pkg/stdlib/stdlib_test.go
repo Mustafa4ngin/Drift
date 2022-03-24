@@ -394,3 +394,147 @@ func TestLenEmpty(t *testing.T) {
 	assertIntVal(t, call(env, "len", &object.String{Value: ""}), 0)
 	assertIntVal(t, call(env, "len", &object.Array{}), 0)
 }
+
+func TestMerge(t *testing.T) {
+	env := setupEnv()
+	a := object.NewMap()
+	a.SetPair(&object.String{Value: "x"}, &object.Int{Value: 1})
+	b := object.NewMap()
+	b.SetPair(&object.String{Value: "y"}, &object.Int{Value: 2})
+	b.SetPair(&object.String{Value: "x"}, &object.Int{Value: 99})
+	result := call(env, "merge", a, b).(*object.Map)
+	if result.Len() != 2 {
+		t.Errorf("expected 2 entries, got %d", result.Len())
+	}
+	val, _ := result.GetByString("x")
+	assertIntVal(t, val, 99) // b overrides a
+}
+
+func TestEntries(t *testing.T) {
+	env := setupEnv()
+	m := object.NewMap()
+	m.SetPair(&object.String{Value: "a"}, &object.Int{Value: 1})
+	m.SetPair(&object.String{Value: "b"}, &object.Int{Value: 2})
+	result := call(env, "entries", m).(*object.Array)
+	if len(result.Elements) != 2 {
+		t.Errorf("expected 2 entries, got %d", len(result.Elements))
+	}
+	pair := result.Elements[0].(*object.Array)
+	if len(pair.Elements) != 2 {
+		t.Error("each entry should be [key, value] pair")
+	}
+}
+
+func TestFromEntries(t *testing.T) {
+	env := setupEnv()
+	pairs := &object.Array{Elements: []object.Object{
+		&object.Array{Elements: []object.Object{&object.String{Value: "x"}, &object.Int{Value: 10}}},
+		&object.Array{Elements: []object.Object{&object.String{Value: "y"}, &object.Int{Value: 20}}},
+	}}
+	result := call(env, "from_entries", pairs).(*object.Map)
+	if result.Len() != 2 {
+		t.Errorf("expected 2 entries, got %d", result.Len())
+	}
+}
+
+func TestHasKey(t *testing.T) {
+	env := setupEnv()
+	m := object.NewMap()
+	m.SetPair(&object.String{Value: "key"}, &object.Int{Value: 1})
+	assertBoolVal(t, call(env, "has_key", m, &object.String{Value: "key"}), true)
+	assertBoolVal(t, call(env, "has_key", m, &object.String{Value: "nope"}), false)
+}
+
+func TestIsInt(t *testing.T) {
+	env := setupEnv()
+	assertBoolVal(t, call(env, "is_int", &object.Int{Value: 42}), true)
+	assertBoolVal(t, call(env, "is_int", &object.String{Value: "hi"}), false)
+}
+
+func TestIsNumber(t *testing.T) {
+	env := setupEnv()
+	assertBoolVal(t, call(env, "is_number", &object.Int{Value: 42}), true)
+	assertBoolVal(t, call(env, "is_number", &object.Float{Value: 3.14}), true)
+	assertBoolVal(t, call(env, "is_number", &object.String{Value: "hi"}), false)
+}
+
+func TestAssert(t *testing.T) {
+	env := setupEnv()
+	result := call(env, "assert", object.TRUE)
+	if result.Type() == "error" {
+		t.Error("assert(true) should not error")
+	}
+	result2 := call(env, "assert", object.FALSE)
+	if result2.Type() != "error" {
+		t.Error("assert(false) should error")
+	}
+}
+
+func TestAssertEq(t *testing.T) {
+	env := setupEnv()
+	result := call(env, "assert_eq", &object.Int{Value: 42}, &object.Int{Value: 42})
+	if result.Type() == "error" {
+		t.Error("assert_eq(42, 42) should not error")
+	}
+	result2 := call(env, "assert_eq", &object.Int{Value: 1}, &object.Int{Value: 2})
+	if result2.Type() != "error" {
+		t.Error("assert_eq(1, 2) should error")
+	}
+}
+
+func TestFormat(t *testing.T) {
+	env := setupEnv()
+	result := call(env, "format", &object.String{Value: "Hello {0}!"}, &object.String{Value: "World"})
+	assertStrVal(t, result, "Hello World!")
+	result2 := call(env, "format", &object.String{Value: "{0} + {1} = {2}"}, &object.Int{Value: 1}, &object.Int{Value: 2}, &object.Int{Value: 3})
+	assertStrVal(t, result2, "1 + 2 = 3")
+}
+
+func TestIdentity(t *testing.T) {
+	env := setupEnv()
+	assertIntVal(t, call(env, "identity", &object.Int{Value: 42}), 42)
+}
+
+func TestIsError(t *testing.T) {
+	env := setupEnv()
+	err := call(env, "error", &object.String{Value: "boom"})
+	assertBoolVal(t, call(env, "is_error", err), true)
+	assertBoolVal(t, call(env, "is_error", &object.Int{Value: 42}), false)
+}
+
+func TestSinCos(t *testing.T) {
+	env := setupEnv()
+	sin0 := call(env, "sin", &object.Int{Value: 0}).(*object.Float)
+	if sin0.Value != 0 {
+		t.Errorf("sin(0) should be 0, got %g", sin0.Value)
+	}
+	cos0 := call(env, "cos", &object.Int{Value: 0}).(*object.Float)
+	if cos0.Value != 1 {
+		t.Errorf("cos(0) should be 1, got %g", cos0.Value)
+	}
+}
+
+func TestFrequencies(t *testing.T) {
+	env := setupEnv()
+	arr := &object.Array{Elements: []object.Object{
+		&object.Int{Value: 1}, &object.Int{Value: 2}, &object.Int{Value: 1},
+		&object.Int{Value: 3}, &object.Int{Value: 2}, &object.Int{Value: 1},
+	}}
+	result := call(env, "frequencies", arr).(*object.Map)
+	val, _ := result.GetPair(&object.Int{Value: 1})
+	assertIntVal(t, val, 3)
+	val2, _ := result.GetPair(&object.Int{Value: 2})
+	assertIntVal(t, val2, 2)
+}
+
+func TestRandom(t *testing.T) {
+	env := setupEnv()
+	result := call(env, "random")
+	f, ok := result.(*object.Float)
+	if !ok {
+		t.Fatalf("expected Float, got %T", result)
+	}
+	if f.Value < 0 || f.Value >= 1 {
+		t.Errorf("random() should be in [0,1), got %g", f.Value)
+	}
+}
