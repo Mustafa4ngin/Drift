@@ -183,6 +183,62 @@ func TestEvalStringUnicode(t *testing.T) {
 	assertInt(t, result, 5)
 }
 
+func TestREPLTypeCommand(t *testing.T) {
+	input := "let x = 42\n:type x\n:quit\n"
+	var output bytes.Buffer
+	r := New(&output)
+	r.Start(strings.NewReader(input))
+	if !strings.Contains(output.String(), "int") {
+		t.Errorf("expected 'int' in type output, got: %s", output.String())
+	}
+}
+
+func TestREPLASTCommand(t *testing.T) {
+	input := ":ast 1 + 2\n:quit\n"
+	var output bytes.Buffer
+	r := New(&output)
+	r.Start(strings.NewReader(input))
+	if !strings.Contains(output.String(), "+") {
+		t.Errorf("expected AST output with '+', got: %s", output.String())
+	}
+}
+
+func TestREPLTimeCommand(t *testing.T) {
+	input := ":time 1 + 2\n:quit\n"
+	var output bytes.Buffer
+	r := New(&output)
+	r.Start(strings.NewReader(input))
+	if !strings.Contains(output.String(), "Time:") {
+		t.Errorf("expected 'Time:' in output, got: %s", output.String())
+	}
+}
+
+func TestREPLVarsAlias(t *testing.T) {
+	input := "let y = 99\n:vars\n:quit\n"
+	var output bytes.Buffer
+	r := New(&output)
+	r.Start(strings.NewReader(input))
+	if !strings.Contains(output.String(), "y = 99") {
+		t.Errorf("expected 'y = 99' in vars output, got: %s", output.String())
+	}
+}
+
+func TestEvalStringConst(t *testing.T) {
+	result, err := EvalString("const x = 42; x")
+	if err != "" {
+		t.Fatalf("error: %s", err)
+	}
+	assertInt(t, result, 42)
+}
+
+func TestEvalStringTernary(t *testing.T) {
+	result, err := EvalString("true ? 10 : 20")
+	if err != "" {
+		t.Fatalf("error: %s", err)
+	}
+	assertInt(t, result, 10)
+}
+
 func assertInt(t *testing.T, obj object.Object, expected int64) {
 	t.Helper()
 	i, ok := obj.(*object.Int)
