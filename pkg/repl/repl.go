@@ -4,7 +4,9 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"os"
 	"strings"
+	"time"
 
 	"github.com/Mustafa4ngin/Drift/pkg/checker"
 	"github.com/Mustafa4ngin/Drift/pkg/environ"
@@ -122,7 +124,25 @@ func (r *REPL) handleCommand(line string) bool {
 		fmt.Fprintln(r.writer, "Environment reset.")
 	case ":clear":
 		fmt.Fprintf(r.writer, "\033[2J\033[H")
+	case ":vars":
+		r.printEnv()
 	default:
+		if strings.HasPrefix(cmd, ":load ") {
+			r.loadFile(strings.TrimPrefix(cmd, ":load "))
+			return false
+		}
+		if strings.HasPrefix(cmd, ":type ") {
+			r.showType(strings.TrimPrefix(cmd, ":type "))
+			return false
+		}
+		if strings.HasPrefix(cmd, ":time ") {
+			r.timeExpr(strings.TrimPrefix(cmd, ":time "))
+			return false
+		}
+		if strings.HasPrefix(cmd, ":ast ") {
+			r.showAST(strings.TrimPrefix(cmd, ":ast "))
+			return false
+		}
 		fmt.Fprintf(r.writer, "Unknown command: %s (type :help for available commands)\n", cmd)
 	}
 	return false
@@ -130,17 +150,25 @@ func (r *REPL) handleCommand(line string) bool {
 
 func (r *REPL) printHelp() {
 	fmt.Fprintln(r.writer, `Commands:
-  :help, :h    Show this help
-  :quit, :q    Exit the REPL
-  :env         Show all variables in scope
-  :reset       Reset the environment
-  :clear       Clear the screen
+  :help, :h       Show this help
+  :quit, :q       Exit the REPL
+  :env, :vars     Show all variables in scope
+  :reset          Reset the environment
+  :clear          Clear the screen
+  :load <file>    Execute a .drift file
+  :type <expr>    Show the type of an expression
+  :time <expr>    Measure execution time
+  :ast <expr>     Show the parsed AST
 
 Language features:
   let x = 42                Variable binding
   let mut y = 0             Mutable variable
+  const PI = 3.14           Constant declaration
   fn add(a, b) { a + b }   Function definition
   if cond { a } else { b }  Conditional
+  cond ? then : else         Ternary expression
+  x ?? default               Null coalescing
+  typeof x                   Type inspection
   match x { 1 => ... }      Pattern matching
   x |> f                    Pipe operator
   [1, 2, 3]                 Array literal
@@ -157,6 +185,53 @@ func (r *REPL) printEnv() {
 		val, _ := r.env.Get(name)
 		fmt.Fprintf(r.writer, "  %s = %s\n", name, val.Inspect())
 	}
+}
+
+func (r *REPL) loadFile(path string) {
+	path = strings.TrimSpace(path)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Fprintf(r.writer, "Error loading file: %s\n", err)
+		return
+	}
+	fmt.Fprintf(r.writer, "Loading %s...\n", path)
+	r.Eval(string(data))
+}
+
+func (r *REPL) showType(expr string) {
+	expr = strings.TrimSpace(expr)
+	// Check if it's a variable name
+	val, ok := r.env.Get(expr)
+	if ok {
+		fmt.Fprintf(r.writer, "%s : %s\n", expr, val.Type())
+		return
+	}
+	// Try evaluating the expression
+	result := r.Eval(expr)
+	if result != nil {
+		fmt.Fprintf(r.writer, ": %s\n", result.Type())
+	}
+}
+
+func (r *REPL) timeExpr(expr string) {
+	expr = strings.TrimSpace(expr)
+	start := time.Now()
+	result := r.Eval(expr)
+	elapsed := time.Since(start)
+	if result != nil && result.Type() != "nil" {
+		fmt.Fprintf(r.writer, "Result: %s\n", result.Inspect())
+	}
+	fmt.Fprintf(r.writer, "Time: %s\n", elapsed)
+}
+
+func (r *REPL) showAST(input string) {
+	input = strings.TrimSpace(input)
+	prog, errs := parser.Parse(input)
+	if errs.HasErrors() {
+		fmt.Fprintf(r.writer, "Parse error: %s\n", errs)
+		return
+	}
+	fmt.Fprintf(r.writer, "%s\n", prog.String())
 }
 
 func EvalString(input string) (object.Object, string) {
