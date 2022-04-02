@@ -26,6 +26,11 @@ func registerArrays(env *environ.Env) {
 	env.Set("sort_by", &object.Builtin{Name: "sort_by", Fn: builtinSortBy}, false)
 	env.Set("group_by", &object.Builtin{Name: "group_by", Fn: builtinGroupBy}, false)
 	env.Set("frequencies", &object.Builtin{Name: "frequencies", Fn: builtinFrequencies}, false)
+	env.Set("zip_with", &object.Builtin{Name: "zip_with", Fn: builtinZipWith}, false)
+	env.Set("partition", &object.Builtin{Name: "partition", Fn: builtinPartition}, false)
+	env.Set("window", &object.Builtin{Name: "window", Fn: builtinWindow}, false)
+	env.Set("scan", &object.Builtin{Name: "scan", Fn: builtinScan}, false)
+	env.Set("flat_map", &object.Builtin{Name: "flat_map", Fn: builtinFlatMap}, false)
 }
 
 func builtinFlat(args ...object.Object) object.Object {
@@ -384,6 +389,148 @@ func builtinRangeArray(args ...object.Object) object.Object {
 	} else {
 		for i := start; i > end; i += step {
 			result = append(result, &object.Int{Value: i})
+		}
+	}
+	return &object.Array{Elements: result}
+}
+
+func builtinZipWith(args ...object.Object) object.Object {
+	if len(args) != 3 {
+		return errObj("zip_with: expected 3 arguments (arr1, arr2, fn), got %d", len(args))
+	}
+	a, ok := args[0].(*object.Array)
+	if !ok {
+		return errObj("zip_with: first argument must be array")
+	}
+	b, ok := args[1].(*object.Array)
+	if !ok {
+		return errObj("zip_with: second argument must be array")
+	}
+	fn, ok := args[2].(*object.Fn)
+	if !ok {
+		return errObj("zip_with: third argument must be function")
+	}
+	length := len(a.Elements)
+	if len(b.Elements) < length {
+		length = len(b.Elements)
+	}
+	result := make([]object.Object, length)
+	for i := 0; i < length; i++ {
+		scope := environ.NewEnclosed(fn.Env)
+		if len(fn.Params) >= 2 {
+			scope.Set(fn.Params[0].Name.Name, a.Elements[i], false)
+			scope.Set(fn.Params[1].Name.Name, b.Elements[i], false)
+		}
+		result[i] = evalBlock(fn, scope)
+	}
+	return &object.Array{Elements: result}
+}
+
+func builtinPartition(args ...object.Object) object.Object {
+	if len(args) != 2 {
+		return errObj("partition: expected 2 arguments (arr, fn), got %d", len(args))
+	}
+	arr, ok := args[0].(*object.Array)
+	if !ok {
+		return errObj("partition: first argument must be array")
+	}
+	fn, ok := args[1].(*object.Fn)
+	if !ok {
+		return errObj("partition: second argument must be function")
+	}
+	var trueElems, falseElems []object.Object
+	for _, el := range arr.Elements {
+		scope := environ.NewEnclosed(fn.Env)
+		if len(fn.Params) > 0 {
+			scope.Set(fn.Params[0].Name.Name, el, false)
+		}
+		result := evalBlock(fn, scope)
+		if object.IsTruthy(result) {
+			trueElems = append(trueElems, el)
+		} else {
+			falseElems = append(falseElems, el)
+		}
+	}
+	return &object.Array{Elements: []object.Object{
+		&object.Array{Elements: trueElems},
+		&object.Array{Elements: falseElems},
+	}}
+}
+
+func builtinWindow(args ...object.Object) object.Object {
+	if len(args) != 2 {
+		return errObj("window: expected 2 arguments (arr, size), got %d", len(args))
+	}
+	arr, ok := args[0].(*object.Array)
+	if !ok {
+		return errObj("window: first argument must be array")
+	}
+	size, ok := object.ToInt(args[1])
+	if !ok || size <= 0 {
+		return errObj("window: second argument must be positive integer")
+	}
+	if int(size) > len(arr.Elements) {
+		return &object.Array{}
+	}
+	var result []object.Object
+	for i := 0; i <= len(arr.Elements)-int(size); i++ {
+		win := make([]object.Object, size)
+		copy(win, arr.Elements[i:i+int(size)])
+		result = append(result, &object.Array{Elements: win})
+	}
+	return &object.Array{Elements: result}
+}
+
+func builtinScan(args ...object.Object) object.Object {
+	if len(args) != 3 {
+		return errObj("scan: expected 3 arguments (arr, init, fn), got %d", len(args))
+	}
+	arr, ok := args[0].(*object.Array)
+	if !ok {
+		return errObj("scan: first argument must be array")
+	}
+	fn, ok := args[2].(*object.Fn)
+	if !ok {
+		return errObj("scan: third argument must be function")
+	}
+	acc := args[1]
+	result := make([]object.Object, len(arr.Elements)+1)
+	result[0] = acc
+	for i, el := range arr.Elements {
+		scope := environ.NewEnclosed(fn.Env)
+		if len(fn.Params) >= 2 {
+			scope.Set(fn.Params[0].Name.Name, acc, false)
+			scope.Set(fn.Params[1].Name.Name, el, false)
+		}
+		acc = evalBlock(fn, scope)
+		result[i+1] = acc
+	}
+	return &object.Array{Elements: result}
+}
+
+func builtinFlatMap(args ...object.Object) object.Object {
+	if len(args) != 2 {
+		return errObj("flat_map: expected 2 arguments (arr, fn), got %d", len(args))
+	}
+	arr, ok := args[0].(*object.Array)
+	if !ok {
+		return errObj("flat_map: first argument must be array")
+	}
+	fn, ok := args[1].(*object.Fn)
+	if !ok {
+		return errObj("flat_map: second argument must be function")
+	}
+	var result []object.Object
+	for _, el := range arr.Elements {
+		scope := environ.NewEnclosed(fn.Env)
+		if len(fn.Params) > 0 {
+			scope.Set(fn.Params[0].Name.Name, el, false)
+		}
+		val := evalBlock(fn, scope)
+		if inner, ok := val.(*object.Array); ok {
+			result = append(result, inner.Elements...)
+		} else {
+			result = append(result, val)
 		}
 	}
 	return &object.Array{Elements: result}
